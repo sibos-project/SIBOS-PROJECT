@@ -1,24 +1,42 @@
-# A dedicated physical splash test builds only LovyanGFX + the panel setup
-# and splash renderer. LVGL, its display port, and the S3 SIMD patch are omitted.
+# A dedicated splash test builds only the selected native renderer and
+# panel setup. LVGL, its display port, and the S3 SIMD patch are omitted.
 include("${CMAKE_CURRENT_LIST_DIR}/../../common/cmake/project_config.cmake")
 sibos_config_get(LGFX_SPLASH_BOOT_TEST_MODE SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
 
 if(SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
-    # Kconfig values are not guaranteed during ESP-IDF's early requirements
-    # scan. project_config.h performs the backend check when sources compile.
-    idf_component_register(
-        SRCS
-            "src/lgfx_splash_boot.cpp"
-            "src/lgfx_config.cpp"
-        INCLUDE_DIRS "include"
-        REQUIRES common
-        PRIV_REQUIRES LGFX_copy esp_driver_gpio esp_driver_spi log
-    )
+    if(CONFIG_DISPLAY_PORT_BACKEND_QEMU)
+        idf_component_register(
+            SRCS
+                "src/qemu_splash_boot.cpp"
+                "src/sibos_pixel.c"
+            INCLUDE_DIRS
+                "include"
+                "${CMAKE_CURRENT_LIST_DIR}/../../common/include"
+            REQUIRES esp_common QEMU_boot
+            PRIV_REQUIRES esp_lcd esp_lcd_qemu_rgb log
+        )
+    elseif(CONFIG_DISPLAY_PORT_BACKEND_LGFX)
+        idf_component_register(
+            SRCS
+                "src/lgfx_splash_boot.cpp"
+                "src/lgfx_config.cpp"
+                "src/sibos_pixel.c"
+            INCLUDE_DIRS
+                "include"
+                "${CMAKE_CURRENT_LIST_DIR}/../../common/include"
+            REQUIRES esp_common
+            PRIV_REQUIRES LGFX_copy esp_driver_gpio esp_driver_spi log
+        )
+    else()
+        message(FATAL_ERROR
+            "Standalone splash test requires CONFIG_DISPLAY_PORT_BACKEND_QEMU or CONFIG_DISPLAY_PORT_BACKEND_LGFX.")
+    endif()
     return()
 endif()
 
 # Sources are selected according to the display backend chosen in Kconfig.
 set(sources
+    "src/sibos_pixel.c"
     "src/display_port.cpp"
     "src/lvgl_buffer_init.cpp"
     # The compatibility shim bridges LVGL descriptors to the S3 assembly API.

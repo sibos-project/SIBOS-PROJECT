@@ -147,8 +147,8 @@ static void wifi_keyboard_draw_task_added_cb(lv_event_t *event)
  * text area. Increase an inset to move that icon left; decrease it to
  * move the icon right. The two controls are intentionally independent.
  */
-#define WIFI_PASSWORD_EYE_RIGHT_INSET          (-57)
-#define WIFI_CONNECTION_SPINNER_RIGHT_INSET    (-32)
+#define WIFI_PASSWORD_EYE_RIGHT_INSET          (-40)
+#define WIFI_CONNECTION_SPINNER_RIGHT_INSET    (-15)
 #define WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET (-9)
 #define WIFI_PASSWORD_EYE_SIZE                 32
 #define WIFI_CONNECTION_SPINNER_SIZE           18
@@ -200,6 +200,26 @@ static void ssid_textarea_size_changed_cb(lv_event_t *event)
 
     align_wifi_trailing_icon(connection_spinner,
                              lv_event_get_target_obj(event),
+                             WIFI_CONNECTION_SPINNER_RIGHT_INSET,
+                             WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET);
+}
+
+/*
+ * The Wi-Fi page is created as a hidden sub-page. Re-resolve the screen layout
+ * after it becomes visible, then re-anchor both sibling controls to the final
+ * textarea rectangles. This preserves the tuned offsets across display ports.
+ */
+void simple_ui_refresh_trailing_controls(void)
+{
+    if (ssid_textarea == NULL && password_textarea == NULL) {
+        return;
+    }
+
+    lv_obj_update_layout(ssid_textarea != NULL ? ssid_textarea : password_textarea);
+
+    align_wifi_trailing_icon(password_eye, password_textarea,
+                             WIFI_PASSWORD_EYE_RIGHT_INSET, 0);
+    align_wifi_trailing_icon(connection_spinner, ssid_textarea,
                              WIFI_CONNECTION_SPINNER_RIGHT_INSET,
                              WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET);
 }

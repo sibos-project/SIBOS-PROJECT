@@ -1,4 +1,5 @@
 #include "project_config.h"
+#include "sibos_pixel.h"
 #include "qemu_disp_driver.hpp"
 
 #include "esp_err.h"
@@ -243,12 +244,54 @@ static void qemu_splash_text(const char *text, int32_t center_x,
     }
 }
 
+static void qemu_splash_draw_logo(int32_t left, int32_t top)
+{
+    for (int32_t row = 0; row < static_cast<int32_t>(SIBOS_PIXEL_HEIGHT); ++row) {
+        const int32_t destination_y = top + row;
+        if (destination_y < 0 || destination_y >= s_qemu_height) {
+            continue;
+        }
+
+        for (int32_t column = 0;
+             column < static_cast<int32_t>(SIBOS_PIXEL_WIDTH);
+             ++column) {
+            const int32_t destination_x = left + column;
+            if (destination_x < 0 || destination_x >= s_qemu_width) {
+                continue;
+            }
+
+            const size_t source_index =
+                static_cast<size_t>(row) * SIBOS_PIXEL_WIDTH +
+                static_cast<size_t>(column);
+            const uint32_t argb = sibos_pixel_map[source_index];
+            const size_t destination_index =
+                static_cast<size_t>(destination_y) * s_qemu_width +
+                static_cast<size_t>(destination_x);
+
+#if SIBOS_CFG_DISPLAY_PORT_COLOR_FORMAT_HIGH
+            /* The native QEMU 32-bit framebuffer uses the same ARGB8888
+             * channel order as the pre-composited source asset. */
+            static_cast<uint32_t *>(s_qemu_framebuffer)[destination_index] = argb;
+#else
+            /* Convert the same source pixels for the RGB565 QEMU profile. */
+            const uint8_t red = static_cast<uint8_t>((argb >> 16) & 0xFFU);
+            const uint8_t green = static_cast<uint8_t>((argb >> 8) & 0xFFU);
+            const uint8_t blue = static_cast<uint8_t>(argb & 0xFFU);
+            const uint16_t color =
+                static_cast<uint16_t>(((red & 0xF8U) << 8) |
+                                      ((green & 0xFCU) << 3) |
+                                      (blue >> 3));
+            static_cast<uint16_t *>(s_qemu_framebuffer)[destination_index] = color;
+#endif
+        }
+    }
+}
+
 static void qemu_splash_draw(uint16_t width, uint16_t height,
                              const char *firmware_version)
 {
     const uint32_t background = 0x121F2EU;
     const uint32_t border = 0x2F4357U;
-    const uint32_t logo_fill = 0x1B3145U;
     const uint32_t accent = 0x53BEDEU;
     const uint32_t foreground = 0xF1F6FAU;
     const uint32_t secondary = 0x9DB3C5U;
@@ -256,9 +299,8 @@ static void qemu_splash_draw(uint16_t width, uint16_t height,
     const int32_t center_x = width / 2;
     const int32_t content_shift_y = height / 30;  // 8 px on the 320x240 panel.
     const int32_t logo_center_y = height * 23 / 100 - content_shift_y;
-    const int32_t logo_size = 42;
-    const int32_t logo_left = center_x - logo_size / 2;
-    const int32_t logo_top = logo_center_y - logo_size / 2;
+    const int32_t logo_left = center_x - SIBOS_PIXEL_WIDTH / 2;
+    const int32_t logo_top = logo_center_y - SIBOS_PIXEL_HEIGHT / 2;
 
     char version_line[48];
     if (firmware_version != NULL && firmware_version[0] != '\0') {
@@ -273,9 +315,7 @@ static void qemu_splash_draw(uint16_t width, uint16_t height,
     qemu_splash_fill_rect(0, 0, width, height, background);
     qemu_splash_rect(8, 8, width - 16, height - 16, 1, border);
 
-    qemu_splash_fill_rect(logo_left, logo_top, logo_size, logo_size, logo_fill);
-    qemu_splash_rect(logo_left, logo_top, logo_size, logo_size, 2, accent);
-    qemu_splash_text("S", center_x, logo_center_y - 14, 4, accent);
+    qemu_splash_draw_logo(logo_left, logo_top);
 
     qemu_splash_text("SIBOS", center_x,
                      height * 42 / 100 - content_shift_y, 3, foreground);

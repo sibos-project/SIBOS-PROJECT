@@ -32,12 +32,32 @@ set(SIBOS_PROJECT_ROOT "${CMAKE_CURRENT_LIST_DIR}")
 include("${SIBOS_PROJECT_ROOT}/components/common/cmake/project_config.cmake")
 
 # ESP-IDF builds every discovered component by default. The standalone
-# LovyanGFX splash test needs only main and its transitive dependencies, so
+# native splash test needs only main and its transitive dependencies, so
 # trim the build graph before project.cmake processes the component list.
 sibos_config_get(LGFX_SPLASH_BOOT_TEST_MODE SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
 if(SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
+    # Keep the standalone component search isolated from the full application.
+    # In particular, do not discover LVGL_copy/UI/test components: their
+    # optional dependency manifests reference Kconfig symbols that are not
+    # loaded when LVGL is intentionally absent from this build.
     set(COMPONENTS main)
-    message(STATUS "[SIBOS] Standalone LovyanGFX splash mode: building main and its dependencies only")
+    set(COMPONENT_DIRS
+        "$ENV{IDF_PATH}/components"
+        "${SIBOS_PROJECT_ROOT}/main"
+        "${SIBOS_PROJECT_ROOT}/components/display/graphics"
+        "${SIBOS_PROJECT_ROOT}/managed_components"
+    )
+    # Both renderers use LovyanGFX: the physical preset uses its panel
+    # implementation, while QEMU uses LGFX_Sprite as a framebuffer renderer.
+    list(APPEND COMPONENT_DIRS
+        "${SIBOS_PROJECT_ROOT}/components/common"
+        "${SIBOS_PROJECT_ROOT}/components/LGFX_copy"
+        "${SIBOS_PROJECT_ROOT}/components/QEMU_boot"
+    )
+    set(EXTRA_COMPONENT_DIRS
+        "${SIBOS_PROJECT_ROOT}/components/display/graphics"
+    )
+    message(STATUS "[SIBOS] Standalone native splash mode: discovering main, graphics, common, LovyanGFX, ESP-IDF, and managed dependencies")
 endif()
 
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS

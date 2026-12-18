@@ -31,7 +31,7 @@ main/
 
 ## Startup sequence
 
-1. In the standalone LovyanGFX splash test mode, `app_main()` initializes only the physical panel and renders the splash; LVGL and all application services are omitted. Otherwise, `app_main()` creates the Core-0 task.
+1. In standalone native splash test mode, `app_main()` initializes only the selected physical LovyanGFX panel or QEMU framebuffer and renders the splash; LVGL and all application services are omitted. Otherwise, `app_main()` creates the Core-0 task.
 2. Core 0 initializes the shared device-data snapshot.
 3. Core 0 initializes the Wi-Fi manager and HTTP server.
 4. The normal application waits for the network stack to settle, then creates the Core-1 display/UI task.

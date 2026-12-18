@@ -491,9 +491,13 @@
 #define SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE 0
 #endif
 
+/* The selected splash-test macro is backend-specific:
+ * actual_test uses LovyanGFX; virtual_test uses the native QEMU framebuffer.
+ * Both variants deliberately bypass LVGL and the application services. */
 #if SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE && \
-    (!defined(CONFIG_DISPLAY_PORT_BACKEND_LGFX) || !CONFIG_DISPLAY_PORT_BACKEND_LGFX)
-#error "LGFX_SPLASH_BOOT_TEST_MODE requires the physical LovyanGFX display backend."
+    ((!defined(CONFIG_DISPLAY_PORT_BACKEND_LGFX) || !CONFIG_DISPLAY_PORT_BACKEND_LGFX) && \
+     (!defined(CONFIG_DISPLAY_PORT_BACKEND_QEMU) || !CONFIG_DISPLAY_PORT_BACKEND_QEMU))
+#error "Standalone splash test requires either the LovyanGFX or QEMU display backend."
 #endif
 
 /* --- Project-wide features --- */

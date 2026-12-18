@@ -5,19 +5,26 @@ set(sources
     main.cpp
 )
 
-set(requires
-    common
-)
+set(requires)
+set(include_dirs "include")
 
 if(SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
-    # Standalone physical splash test: no Core 0/1 application tasks or
-    # optional services are pulled into the build graph.
+    # Standalone native splash test: the graphics component selects the
+    # LovyanGFX or QEMU-only renderer; no application services are included.
+    # Only configuration headers are shared; the common runtime is not needed.
+    list(APPEND include_dirs
+        "${CMAKE_CURRENT_LIST_DIR}/../components/common/include"
+    )
     list(APPEND requires
         graphics
         esp_app_format
+        esp_common
         log
     )
 else()
+    list(APPEND requires
+        common
+    )
     list(APPEND sources
         core0_task.c
         core1_task.cpp
@@ -43,6 +50,6 @@ list(TRANSFORM sources PREPEND "src/")
 
 idf_component_register(
     SRCS ${sources}
-    INCLUDE_DIRS "include"
+    INCLUDE_DIRS ${include_dirs}
     REQUIRES ${requires}
 )

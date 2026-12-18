@@ -4,6 +4,28 @@
 if(NOT DEFINED SIBOS_PROJECT_ROOT)
     set(SIBOS_PROJECT_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../..")
 endif()
+
+# ESP-IDF's component-requirements scan runs in a separate CMake script
+# context. Import the generated sdkconfig when available so backend-specific
+# macro selection remains identical in the root configure and that scan.
+if(EXISTS "${CMAKE_BINARY_DIR}/config/sdkconfig.cmake")
+    include("${CMAKE_BINARY_DIR}/config/sdkconfig.cmake")
+endif()
+
+# On a first configure, sdkconfig.cmake may not exist yet. The supported
+# named presets identify their backend until ESP-IDF generates that file.
+if(NOT DEFINED CONFIG_DISPLAY_PORT_BACKEND_QEMU AND
+   NOT DEFINED CONFIG_DISPLAY_PORT_BACKEND_LGFX)
+    get_filename_component(_sibos_build_profile "${CMAKE_BINARY_DIR}" NAME)
+    if(_sibos_build_profile MATCHES "^virtual_")
+        set(CONFIG_DISPLAY_PORT_BACKEND_QEMU 1)
+        set(CONFIG_DISPLAY_PORT_BACKEND_LGFX 0)
+    elseif(_sibos_build_profile MATCHES "^actual_")
+        set(CONFIG_DISPLAY_PORT_BACKEND_QEMU 0)
+        set(CONFIG_DISPLAY_PORT_BACKEND_LGFX 1)
+    endif()
+endif()
+
 function(_sibos_ensure_config_loaded)
     get_property(_loaded GLOBAL PROPERTY SIBOS_PROJECT_CONFIG_LOADED)
     if(_loaded)
@@ -41,7 +63,23 @@ function(_sibos_read_raw_bool symbol output_variable)
     _sibos_ensure_config_loaded()
     get_property(_source GLOBAL PROPERTY SIBOS_PROJECT_CONFIG_SOURCE)
     if(_source STREQUAL "MACROS")
-        if(CONFIG_DISPLAY_PORT_BACKEND_QEMU)
+        if(symbol STREQUAL "LGFX_SPLASH_BOOT_TEST_MODE" AND
+           NOT DEFINED CONFIG_DISPLAY_PORT_BACKEND_QEMU AND
+           NOT DEFINED CONFIG_DISPLAY_PORT_BACKEND_LGFX)
+            # The root CMakeLists runs before ESP-IDF imports sdkconfig.cmake.
+            # At that point the display backend is not known yet, so inspect
+            # both profile switches to decide whether the build graph must be
+            # reduced to main. Later component passes use the selected backend.
+            get_property(_raw_lgfx GLOBAL PROPERTY "SIBOS_MACRO_${symbol}")
+            get_property(_raw_qemu GLOBAL PROPERTY "SIBOS_MACRO_QEMU_${symbol}")
+            if(_raw_lgfx STREQUAL "1" OR _raw_qemu STREQUAL "1" OR
+               _raw_lgfx STREQUAL "ON" OR _raw_qemu STREQUAL "ON" OR
+               _raw_lgfx STREQUAL "TRUE" OR _raw_qemu STREQUAL "TRUE")
+                set(_raw "1")
+            else()
+                set(_raw "0")
+            endif()
+        elseif(CONFIG_DISPLAY_PORT_BACKEND_QEMU)
             get_property(_raw GLOBAL PROPERTY "SIBOS_MACRO_QEMU_${symbol}")
             if("${_raw}" STREQUAL "")
                 message(FATAL_ERROR "Missing SIBOS_MACRO_QEMU_${symbol} in project_build_config.h")

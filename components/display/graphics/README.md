@@ -32,17 +32,26 @@ Backend and panel dimensions are selected under the **Display port** Kconfig men
 - Provides optional display performance profiling and color calibration.
 - Integrates the ESP32-S3 LVGL software-rendering SIMD shim/assembly patch when the managed LVGL port is present and the target is ESP32-S3.
 - Provides the LVGL/LovyanGFX configuration header and adapter implementation.
+- Provides the shared raw ARGB8888 SIBOS splash logo. Its pixel array uses the LVGL converter RGB565 payload with source-PNG alpha restored and pre-composited over the splash background; it has no LVGL descriptor dependency.
 
-## Standalone LovyanGFX splash test
+## Standalone native splash test
 
-Set `SIBOS_MACRO_LGFX_SPLASH_BOOT_TEST_MODE` to `1` in `components/common/include/project_build_config.h` for the physical `actual_test` macro preset. This selects only the `graphics` component's LovyanGFX splash/panel sources and the minimal `main.cpp` entry point. LVGL, the application UI, Wi-Fi, web server, sensors, storage, telemetry, and terminal services are excluded from that test build. The switch defaults to `0`; QEMU builds must keep the QEMU counterpart disabled because the standalone test uses the physical LovyanGFX backend.
+The standalone splash test selects a renderer based on the display backend and excludes LVGL, the application UI, Wi-Fi, web server, sensors, storage, telemetry, and terminal services.
+
+- Physical `actual_test`: set `SIBOS_MACRO_LGFX_SPLASH_BOOT_TEST_MODE` to `1`. This builds the native LovyanGFX panel and splash renderer.
+- Virtual `virtual_test`: set `SIBOS_MACRO_QEMU_LGFX_SPLASH_BOOT_TEST_MODE` to `1`. This builds a QEMU RGB framebuffer renderer backed by LovyanGFX's `LGFX_Sprite`, without compiling LVGL or the application services.
+
+Both options use the minimal `main.cpp` entry point. Leave the option for the inactive backend at `0`.
+
+The virtual renderer attaches `LGFX_Sprite qemu` directly to the QEMU framebuffer. It can therefore use the same drawing calls and built-in fonts as the physical `LGFX lcd` renderer. The QEMU adapter selects native framebuffer color layouts (ARGB8888 or non-byte-swapped RGB565) and presents the completed frame through the QEMU panel driver. See `components/QEMU_boot/` for the small adapter.
 
 ## Source layout
 
 ```text
 graphics/
-├── include/       # Display port, buffer, profiler, and adapter interfaces
-├── src/           # Backend adapters and buffer initialization
+├── assets/        # Original converted artwork (PNG)
+├── include/       # Display port, buffer, profiler, and pixel-asset interfaces
+├── src/           # Backend adapters, pixel data, and buffer initialization
 ├── Kconfig        # Display backend and rendering options
 └── CMakeLists.txt
 ```

@@ -46,7 +46,7 @@
 #define SIBOS_MACRO_TERMINAL_TESTS_PZEM017 1
 
 /* ============================================================ */
-/* Virtual QEMU test profile                                  */
+/* Virtual QEMU test profile                                    */
 /* ============================================================ */
 
 #define SIBOS_MACRO_QEMU_SIBOS_APPLICATION_FEATURES_ENABLE 1

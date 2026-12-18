@@ -287,6 +287,9 @@ static void config_show_page(config_page_t page)
     /* Hidden sub-pages are skipped by the global walker. Refresh after
      * revealing this page so its controls inherit the current palette. */
     ui_theme_refresh();
+    if (page == CONFIG_PAGE_WIFI) {
+        simple_ui_refresh_trailing_controls();
+    }
     top_panel_config_refresh();
 }
 

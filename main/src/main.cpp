@@ -2,19 +2,44 @@
 
 #if SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE
 
-#include "lgfx_splash_boot.hpp"
 #include "esp_app_desc.h"
+#include "esp_err.h"
 #include "esp_log.h"
+
+#if CONFIG_DISPLAY_PORT_BACKEND_QEMU
+#include "qemu_splash_boot.hpp"
+#else
+#include "lgfx_splash_boot.hpp"
+#endif
 
 static const char *TAG = "main";
 
 extern "C" void app_main(void)
 {
-    ESP_LOGI(TAG, "Starting standalone LovyanGFX boot-splash test");
-
     const esp_app_desc_t *app_desc = esp_app_get_description();
+    const char *firmware_version =
+        app_desc != nullptr ? app_desc->version : nullptr;
+
+#if CONFIG_DISPLAY_PORT_BACKEND_QEMU
+    ESP_LOGI(TAG, "Starting standalone QEMU framebuffer boot-splash test");
+    const esp_err_t init_error = qemu_splash_boot_init(
+        CONFIG_DISPLAY_PORT_H_RES, CONFIG_DISPLAY_PORT_V_RES);
+    if (init_error != ESP_OK) {
+        ESP_LOGE(TAG, "QEMU splash framebuffer initialization failed: %s",
+                 esp_err_to_name(init_error));
+        return;
+    }
+    const esp_err_t render_error = qemu_splash_boot_render(firmware_version);
+    if (render_error != ESP_OK) {
+        ESP_LOGE(TAG, "QEMU splash rendering failed: %s",
+                 esp_err_to_name(render_error));
+        return;
+    }
+#else
+    ESP_LOGI(TAG, "Starting standalone LovyanGFX boot-splash test");
     lgfx_splash_boot_init();
-    lgfx_splash_boot_render(app_desc != nullptr ? app_desc->version : nullptr);
+    lgfx_splash_boot_render(firmware_version);
+#endif
 
     ESP_LOGI(TAG,
              "Boot splash is active; LVGL and all application services are skipped");
