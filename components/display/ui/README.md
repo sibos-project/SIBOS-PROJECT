@@ -12,7 +12,7 @@
 
 </div>
 
-This ESP-IDF component owns the SIBOS application screens and reusable LVGL widgets. It is registered as `lvgl_ui` through the root CMake `EXTRA_COMPONENT_DIRS` list.
+This ESP-IDF component owns the SIBOS application screens and reusable LVGL widgets. It is registered as `ui` through the root CMake `EXTRA_COMPONENT_DIRS` list.
 
 ## Responsibilities
 
@@ -26,7 +26,7 @@ This ESP-IDF component owns the SIBOS application screens and reusable LVGL widg
 ## Source layout
 
 ```text
-lvgl_ui/
+ui/
 ├── include/
 │   ├── screens/                 # Public screen entry points
 │   └── widgets/                 # Shared widgets and UI configuration APIs
@@ -85,6 +85,6 @@ The component CMake file declares `lvgl`, `sensors`, `storage`, `wifi_manager`, 
 ## Related documentation
 
 - [Display subsystem](../README.md)
-- [Graphics/display port](../lvgl_graphics/README.md)
+- [Graphics/display port](../graphics/README.md)
 - [Main task architecture](../../../main/README.md)
-- [Graphics tests](../../../tests/graphics/README.md)
+- [Graphics tests](../../../tests/rendering/README.md)

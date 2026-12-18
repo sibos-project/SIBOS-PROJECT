@@ -40,12 +40,12 @@ list(TRANSFORM widgets PREPEND "src/widgets/")
 idf_component_register(
     SRCS ${master} ${screens} ${widgets}
     INCLUDE_DIRS "include"
-    REQUIRES common control LVGL_copy lvgl_graphics custom_fonts sensors storage telemetry wifi_manager web_server terminal heap esp_hw_support nvs_flash app_update
+    REQUIRES common control LVGL_copy graphics custom_fonts sensors storage telemetry wifi_manager web_server terminal heap esp_hw_support nvs_flash app_update
 )
 
-# LVGL and lvgl_ui are mutually dependent static libraries. Force extraction
+# LVGL and ui are mutually dependent static libraries. Force extraction
 # of the custom allocator object when this allocator mode is selected, even
-# when LVGL's archive is scanned before lvgl_ui's archive.
+# when LVGL's archive is scanned before ui's archive.
 if(CONFIG_LV_USE_CUSTOM_MALLOC)
     target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,-u,lv_mem_init")
 endif()

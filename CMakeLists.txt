@@ -4,9 +4,9 @@ cmake_minimum_required(VERSION 3.22)
 # source lists and dependencies follow the selected Kconfig or macro source.
 set(EXTRA_COMPONENT_DIRS
     # LVGL display components are grouped here for a single display subsystem.
-    "${CMAKE_CURRENT_LIST_DIR}/components/lvgl_display/lvgl_graphics"
-    "${CMAKE_CURRENT_LIST_DIR}/components/lvgl_display/lvgl_ui"
-    "${CMAKE_CURRENT_LIST_DIR}/tests/graphics"
+    "${CMAKE_CURRENT_LIST_DIR}/components/display/graphics"
+    "${CMAKE_CURRENT_LIST_DIR}/components/display/ui"
+    "${CMAKE_CURRENT_LIST_DIR}/tests/rendering"
     "${CMAKE_CURRENT_LIST_DIR}/tests/terminal"
 )
 
@@ -30,6 +30,16 @@ endif()
 # Load project-owned config helpers before component CMakeLists are evaluated.
 set(SIBOS_PROJECT_ROOT "${CMAKE_CURRENT_LIST_DIR}")
 include("${SIBOS_PROJECT_ROOT}/components/common/cmake/project_config.cmake")
+
+# ESP-IDF builds every discovered component by default. The standalone
+# LovyanGFX splash test needs only main and its transitive dependencies, so
+# trim the build graph before project.cmake processes the component list.
+sibos_config_get(LGFX_SPLASH_BOOT_TEST_MODE SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
+if(SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
+    set(COMPONENTS main)
+    message(STATUS "[SIBOS] Standalone LovyanGFX splash mode: building main and its dependencies only")
+endif()
+
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${SIBOS_PROJECT_ROOT}/components/common/include/project_build_config.h")
 

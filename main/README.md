@@ -31,7 +31,7 @@ main/
 
 ## Startup sequence
 
-1. `app_main()` creates the Core-0 task.
+1. In the standalone LovyanGFX splash test mode, `app_main()` initializes only the physical panel and renders the splash; LVGL and all application services are omitted. Otherwise, `app_main()` creates the Core-0 task.
 2. Core 0 initializes the shared device-data snapshot.
 3. Core 0 initializes the Wi-Fi manager and HTTP server.
 4. The normal application waits for the network stack to settle, then creates the Core-1 display/UI task.
@@ -60,7 +60,7 @@ Avoid enabling standalone terminal tests alongside the normal device monitor: bo
 
 ## Dependencies
 
-The component requires the project's `common`, `sensors`, `wifi_manager`, `web_server`, `graphics`, `terminal`, `lvgl_ui`, and `lvgl_graphics` components, plus ESP timer support.
+The component requires the project's `common`, `sensors`, `wifi_manager`, `web_server`, `rendering`, `terminal`, `ui`, and `graphics` components, plus ESP timer support.
 
 The Component Manager manifest is `idf_component.yml`. It declares LVGL, the Espressif LVGL port, DS18B20/1-Wire support, and the selected LCD/touch dependencies.
 
@@ -79,6 +79,6 @@ The Component Manager manifest is `idf_component.yml`. It declares LVGL, the Esp
 - [Firmware components](../components/README.md)
 - [Wi-Fi manager](../components/wifi_manager/README.md)
 - [HTTP server](../components/web_server/README.md)
-- [LVGL UI](../components/lvgl_display/lvgl_ui/README.md)
-- [LVGL graphics port](../components/lvgl_display/lvgl_graphics/README.md)
+- [LVGL UI](../components/display/ui/README.md)
+- [LVGL graphics port](../components/display/graphics/README.md)
 - [Test suites](../tests/README.md)

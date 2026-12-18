@@ -1,8 +1,31 @@
+#include "project_config.h"
+
+#if SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE
+
+#include "lgfx_splash_boot.hpp"
+#include "esp_app_desc.h"
+#include "esp_log.h"
+
+static const char *TAG = "main";
+
+extern "C" void app_main(void)
+{
+    ESP_LOGI(TAG, "Starting standalone LovyanGFX boot-splash test");
+
+    const esp_app_desc_t *app_desc = esp_app_get_description();
+    lgfx_splash_boot_init();
+    lgfx_splash_boot_render(app_desc != nullptr ? app_desc->version : nullptr);
+
+    ESP_LOGI(TAG,
+             "Boot splash is active; LVGL and all application services are skipped");
+}
+
+#else
+
 #include "core0_task.h"
 #include "core1_task.h"
 
 #include "esp_log.h"
-#include "project_config.h"
 #if SIBOS_CFG_WEB_SERVER_ENABLE
 #include "web_ota.h"
 #endif
@@ -135,3 +158,5 @@ extern "C" void app_main(void)
     xTaskCreatePinnedToCore(core0_task, "core0_task", SYS_MON_CORE0_TASK_STACK_SIZE_BYTES, NULL, 5, NULL, 0);
 #endif
 }
+
+#endif /* SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE */

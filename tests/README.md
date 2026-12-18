@@ -52,7 +52,7 @@ The launcher can also be started manually from Core 1 after the display has
 been created:
 
 ```c
-graphics_tests_start(display);
+rendering_start(display);
 ```
 
 Individual screen entry points are available in their own headers:

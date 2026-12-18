@@ -1,3 +1,22 @@
+# A dedicated physical splash test builds only LovyanGFX + the panel setup
+# and splash renderer. LVGL, its display port, and the S3 SIMD patch are omitted.
+include("${CMAKE_CURRENT_LIST_DIR}/../../common/cmake/project_config.cmake")
+sibos_config_get(LGFX_SPLASH_BOOT_TEST_MODE SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
+
+if(SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
+    # Kconfig values are not guaranteed during ESP-IDF's early requirements
+    # scan. project_config.h performs the backend check when sources compile.
+    idf_component_register(
+        SRCS
+            "src/lgfx_splash_boot.cpp"
+            "src/lgfx_config.cpp"
+        INCLUDE_DIRS "include"
+        REQUIRES common
+        PRIV_REQUIRES LGFX_copy esp_driver_gpio esp_driver_spi log
+    )
+    return()
+endif()
+
 # Sources are selected according to the display backend chosen in Kconfig.
 set(sources
     "src/display_port.cpp"
@@ -12,7 +31,10 @@ if(CONFIG_DISPLAY_PORT_BACKEND_QEMU)
         "src/qemu_mouse_input.cpp"
     )
 elseif(CONFIG_DISPLAY_PORT_BACKEND_LGFX)
-    list(APPEND sources "src/lvgl_port.cpp")
+    list(APPEND sources
+        "src/lvgl_port.cpp"
+        "src/lgfx_splash_boot.cpp"
+    )
     # lgfx_config.cpp is compiled into the lvgl_lib target below (not here)
     # so the LGFX constructor is resolved through REQUIRES LVGL_copy.
 endif()
@@ -91,12 +113,12 @@ endif()
 set(LOCAL_PORT_PATH "${CMAKE_SOURCE_DIR}/components/ESP_LV_PORT_copy")
 
 if(NOT EXISTS "${LOCAL_PORT_PATH}")
-    message(WARNING "[lvgl_graphics] Local ESP LVGL port source not found; S3 SIMD patch is disabled.")
+    message(WARNING "[graphics] Local ESP LVGL port source not found; S3 SIMD patch is disabled.")
     return()
 endif()
 
 if(CONFIG_IDF_TARGET_ESP32S3)
-    message(STATUS "[lvgl_graphics] Enabling ESP32-S3 LVGL SIMD assembly patch")
+    message(STATUS "[graphics] Enabling ESP32-S3 LVGL SIMD assembly patch")
 
     # Keep this source list explicit. The CONFIGURE_DEPENDS glob check
     # was reporting a mismatch on every build in this WSL/Ninja tree.
@@ -138,10 +160,10 @@ if(CONFIG_IDF_TARGET_ESP32S3)
     if(lvgl_lib)
         target_include_directories(${lvgl_lib} PUBLIC
             "${CMAKE_CURRENT_LIST_DIR}/include")
-        message(STATUS "[lvgl_graphics] Injected SIMD shim header into LVGL")
+        message(STATUS "[graphics] Injected SIMD shim header into LVGL")
     else()
-        message(WARNING "[lvgl_graphics] Could not find LVGL_copy to inject SIMD header.")
+        message(WARNING "[graphics] Could not find LVGL_copy to inject SIMD header.")
     endif()
 else()
-    message(STATUS "[lvgl_graphics] Non-ESP32-S3 target; SIMD patch disabled.")
+    message(STATUS "[graphics] Non-ESP32-S3 target; SIMD patch disabled.")
 endif()

@@ -52,7 +52,7 @@ Generated Inter fonts live in `components/custom_fonts/`. The component includes
 
 ## Build integration
 
-The test component is registered as `graphics` from the root CMake `EXTRA_COMPONENT_DIRS`. Test source selection is controlled by Kconfig; it is not a separate firmware project. The font test is included whenever the graphics test suite is enabled.
+The test component is registered as `rendering` from the root CMake `EXTRA_COMPONENT_DIRS`. Test source selection is controlled by Kconfig; it is not a separate firmware project. The font test is included whenever the graphics test suite is enabled.
 
 ## Validation
 
@@ -67,5 +67,5 @@ The test component is registered as `graphics` from the root CMake `EXTRA_COMPON
 
 - [Parent test index](../README.md)
 - [Custom fonts](../../components/custom_fonts/README.md)
-- [LVGL UI](../../components/lvgl_display/lvgl_ui/README.md)
-- [Display port](../../components/lvgl_display/lvgl_graphics/README.md)
+- [LVGL UI](../../components/display/ui/README.md)
+- [Display port](../../components/display/graphics/README.md)

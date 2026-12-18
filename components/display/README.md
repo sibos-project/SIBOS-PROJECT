@@ -16,12 +16,12 @@
 
 The LVGL-specific UI and display-port components are grouped under this folder:
 
-- lvgl_ui/ — application screens, widgets, and the configuration UI.
-- lvgl_graphics/ — the physical/QEMU display port, LVGL buffer setup, and the
+- ui/ — application screens, widgets, and the configuration UI.
+- graphics/ — the physical/QEMU display port, LVGL buffer setup, and the
   ESP32-S3 software-draw SIMD shim/assembly integration.
 
 Both nested directories are registered as ESP-IDF components by the project's
 top-level CMakeLists.txt through EXTRA_COMPONENT_DIRS. Each has a focused guide:
 
-- [lvgl_ui/README.md](lvgl_ui/README.md) — screens, widgets, Core-1 ownership, and UI data flow.
-- [lvgl_graphics/README.md](lvgl_graphics/README.md) — physical/QEMU display backends, buffers, and graphics integration.
+- [ui/README.md](ui/README.md) — screens, widgets, Core-1 ownership, and UI data flow.
+- [graphics/README.md](graphics/README.md) — physical/QEMU display backends, buffers, and graphics integration.

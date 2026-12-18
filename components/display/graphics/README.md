@@ -33,10 +33,14 @@ Backend and panel dimensions are selected under the **Display port** Kconfig men
 - Integrates the ESP32-S3 LVGL software-rendering SIMD shim/assembly patch when the managed LVGL port is present and the target is ESP32-S3.
 - Provides the LVGL/LovyanGFX configuration header and adapter implementation.
 
+## Standalone LovyanGFX splash test
+
+Set `SIBOS_MACRO_LGFX_SPLASH_BOOT_TEST_MODE` to `1` in `components/common/include/project_build_config.h` for the physical `actual_test` macro preset. This selects only the `graphics` component's LovyanGFX splash/panel sources and the minimal `main.cpp` entry point. LVGL, the application UI, Wi-Fi, web server, sensors, storage, telemetry, and terminal services are excluded from that test build. The switch defaults to `0`; QEMU builds must keep the QEMU counterpart disabled because the standalone test uses the physical LovyanGFX backend.
+
 ## Source layout
 
 ```text
-lvgl_graphics/
+graphics/
 ├── include/       # Display port, buffer, profiler, and adapter interfaces
 ├── src/           # Backend adapters and buffer initialization
 ├── Kconfig        # Display backend and rendering options
@@ -74,6 +78,6 @@ The board pin map is maintained in `components/common/include/board_config.h`. T
 ## Related documentation
 
 - [Display subsystem index](../README.md)
-- [LVGL application UI](../lvgl_ui/README.md)
-- [Graphics tests](../../../tests/graphics/README.md)
+- [LVGL application UI](../ui/README.md)
+- [Graphics tests](../../../tests/rendering/README.md)
 - [Host-side QEMU tools](../../../tools/README.md)

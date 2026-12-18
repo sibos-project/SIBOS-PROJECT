@@ -58,7 +58,7 @@ static lv_color_t device_status_to_color(ui_device_status_t status)
     }
 }
 
-/* Centralize LVGL press-lock policy for every button in lvgl_ui. A normal
+/* Centralize LVGL press-lock policy for every button in ui. A normal
  * button must lose its pressed target on drag-out so LVGL emits PRESS_LOST
  * and does not emit CLICKED when the finger is released elsewhere. */
 static lv_obj_t *ui_button_create_with_press_policy(lv_obj_t *parent,

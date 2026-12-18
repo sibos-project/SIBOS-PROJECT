@@ -45,6 +45,6 @@ All six presets target ESP32-S3. Only actual_test and virtual_test use the centr
 ## Related documentation
 
 - [Main application](../main/README.md)
-- [Display configuration](../components/lvgl_display/lvgl_graphics/README.md)
+- [Display configuration](../components/display/graphics/README.md)
 - [Wi-Fi configuration](../components/wifi_manager/README.md)
 - [Sensor configuration](../components/sensors/README.md)

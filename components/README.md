@@ -20,7 +20,7 @@ This directory contains the application-owned ESP-IDF components and the locally
 | `algorithm/` | Battery state-of-charge estimation and chemistry profiles | [README](algorithm/README.md) |
 | `common/` | Shared board pin map and cross-component definitions | [README](common/README.md) |
 | `control/` | Planned hardware/software control policies | [README](control/README.md) |
-| `lvgl_display/` | Display backend and application UI grouping | [README](lvgl_display/README.md) |
+| `display/` | Display backend and application UI grouping | [README](display/README.md) |
 | `sensors/` | Board peripherals, sensor monitor, and shared measurement snapshots | [README](sensors/README.md) |
 | `storage/` | Read-only SD/NVS browser service | [README](storage/README.md) |
 | `sys_mon/` | Read-only memory, storage, and uptime telemetry | [README](sys_mon/README.md) |
@@ -42,6 +42,6 @@ This directory contains the application-owned ESP-IDF components and the locally
 ## Related directories
 
 - [Application tasks](../main/README.md)
-- [Display subsystem](lvgl_display/README.md)
+- [Display subsystem](display/README.md)
 - [Tests](../tests/README.md)
 - [Project documentation template](../docs/README_TEMPLATE.md)

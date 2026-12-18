@@ -65,4 +65,4 @@ The bridge is a development aid; it does not become part of the ESP32 firmware i
 
 - [HTTP server and authentication](../components/web_server/README.md)
 - [Local certificate directory](../components/web_server/certs/README.md)
-- [Display/QEMU port](../components/lvgl_display/lvgl_graphics/README.md)
+- [Display/QEMU port](../components/display/graphics/README.md)
