@@ -1,0 +1,4 @@
+# Standalone native splash builds do not start Wi-Fi or network services.
+# Keep LWIP discoverable for Kconfig, but disable its implementation and
+# the MbedTLS BSD-socket adapter in this reduced component graph.
+CONFIG_LWIP_ENABLE=n

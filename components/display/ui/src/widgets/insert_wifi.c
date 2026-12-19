@@ -224,8 +224,35 @@ void simple_ui_refresh_trailing_controls(void)
                              WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET);
 }
 
-/* Password visibility state */
+/* Password visibility and saved-network hint state. */
 static bool password_visible;
+static bool s_saved_network_password_hint_active;
+
+#define WIFI_SAVED_NETWORK_PASSWORD_HINT "••••••••"
+
+void simple_ui_prefill_saved_network(const char *ssid)
+{
+    if (ssid_textarea == NULL || password_textarea == NULL || ssid == NULL) {
+        return;
+    }
+
+    /* The saved credential remains in the Wi-Fi manager; never copy it here. */
+    lv_textarea_set_text(ssid_textarea, ssid);
+    lv_textarea_set_text(password_textarea, "");
+
+    s_saved_network_password_hint_active = true;
+    password_visible = false;
+    lv_textarea_set_password_mode(password_textarea, true);
+    lv_textarea_set_placeholder_text(password_textarea,
+                                     WIFI_SAVED_NETWORK_PASSWORD_HINT);
+
+    if (password_eye != NULL) {
+        lv_obj_t *eye_label = lv_obj_get_child(password_eye, 0);
+        if (eye_label != NULL) {
+            lv_label_set_text(eye_label, LV_SYMBOL_EYE_CLOSE);
+        }
+    }
+}
 
 static void style_wifi_textarea(lv_obj_t *textarea)
 {
@@ -257,6 +284,14 @@ static void textarea_event_cb(lv_event_t *event)
     const lv_event_code_t code = lv_event_get_code(event);
     if (code == LV_EVENT_CLICKED || code == LV_EVENT_FOCUSED) {
         lv_obj_t *textarea = lv_event_get_target_obj(event);
+        if (textarea == password_textarea &&
+            s_saved_network_password_hint_active) {
+            /* Remove the visual hint before the user enters a real password. */
+            s_saved_network_password_hint_active = false;
+            lv_textarea_set_placeholder_text(
+                password_textarea,
+                ui_language_translate_text("Enter Password"));
+        }
         lv_keyboard_set_textarea(keyboard, textarea);
         lv_obj_set_hidden(keyboard, false);
         lv_obj_move_foreground(keyboard);
@@ -281,6 +316,11 @@ static void keyboard_event_cb(lv_event_t *event)
     lv_obj_t *active_textarea = lv_keyboard_get_textarea(keyboard);
 
     if (active_textarea == ssid_textarea) {
+        /* Advancing to the password field means the user is entering one. */
+        s_saved_network_password_hint_active = false;
+        lv_textarea_set_placeholder_text(
+            password_textarea,
+            ui_language_translate_text("Enter Password"));
         lv_keyboard_set_textarea(keyboard, password_textarea);
         lv_textarea_set_cursor_pos(password_textarea, LV_TEXTAREA_CURSOR_LAST);
         lv_obj_set_hidden(keyboard, false);
@@ -322,7 +362,11 @@ static void password_eye_event_cb(lv_event_t *event)
 
     password_visible = !password_visible;
     lv_textarea_set_password_mode(password_textarea, !password_visible);
-    lv_textarea_set_placeholder_text(password_textarea, ui_language_translate_text("Enter Password"));
+    lv_textarea_set_placeholder_text(
+        password_textarea,
+        s_saved_network_password_hint_active
+            ? WIFI_SAVED_NETWORK_PASSWORD_HINT
+            : ui_language_translate_text("Enter Password"));
 
     lv_label_set_text(lv_obj_get_child(password_eye, 0),
                       password_visible ? LV_SYMBOL_EYE_OPEN : LV_SYMBOL_EYE_CLOSE);

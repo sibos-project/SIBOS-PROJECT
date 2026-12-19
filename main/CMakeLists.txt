@@ -21,6 +21,10 @@ if(SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
         esp_common
         log
     )
+    # Keep LWIP's Kconfig visible to ESP-IDF, then disable its implementation
+    # through the standalone-splash sdkconfig defaults. This also prevents
+    # MbedTLS from compiling its BSD-socket adapter in either splash backend.
+    list(APPEND requires lwip)
 else()
     list(APPEND requires
         common

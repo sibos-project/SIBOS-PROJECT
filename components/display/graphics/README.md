@@ -32,7 +32,7 @@ Backend and panel dimensions are selected under the **Display port** Kconfig men
 - Provides optional display performance profiling and color calibration.
 - Integrates the ESP32-S3 LVGL software-rendering SIMD shim/assembly patch when the managed LVGL port is present and the target is ESP32-S3.
 - Provides the LVGL/LovyanGFX configuration header and adapter implementation.
-- Provides the shared raw ARGB8888 SIBOS splash logo. Its pixel array uses the LVGL converter RGB565 payload with source-PNG alpha restored and pre-composited over the splash background; it has no LVGL descriptor dependency.
+- Provides the shared SIBOS splash logo as a transparent 64×64 RGBA PNG source asset and a raw ARGB8888 pixel map pre-composited over the navy splash background. Anti-aliased edges are retained without an LVGL image-descriptor dependency.
 
 ## Standalone native splash test
 

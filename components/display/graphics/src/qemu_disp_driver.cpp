@@ -1,5 +1,6 @@
 #include "project_config.h"
 #include "sibos_pixel.h"
+#include "qemu_lgfx.hpp"  // Must precede any direct LovyanGFX include.
 #include "qemu_disp_driver.hpp"
 
 #include "esp_err.h"
@@ -77,6 +78,14 @@ static esp_err_t qemu_panel_prepare(uint16_t h_res, uint16_t v_res)
         return error != ESP_OK ? error : ESP_ERR_INVALID_STATE;
     }
 
+    error = qemu_lgfx_attach_framebuffer(framebuffer, h_res, v_res);
+    if (error != ESP_OK) {
+        ESP_LOGE(TAG, "Could not attach LovyanGFX to the QEMU framebuffer: %s",
+                 esp_err_to_name(error));
+        (void)esp_lcd_panel_del(panel);
+        return error;
+    }
+
     s_qemu_panel = panel;
     s_qemu_framebuffer = framebuffer;
     s_qemu_width = h_res;
@@ -94,54 +103,6 @@ static esp_err_t qemu_panel_prepare(uint16_t h_res, uint16_t v_res)
 
 // Keep the QEMU partial buffers at the same 40-row height as before.
 static constexpr uint32_t QEMU_BUFFER_LINES = 40;
-
-/* A compact 5x7 font keeps the pre-LVGL splash self-contained. */
-struct qemu_splash_glyph_t {
-    char character;
-    uint8_t rows[7];
-};
-
-static const qemu_splash_glyph_t QEMU_SPLASH_FONT[] = {
-    {'A', {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}},
-    {'B', {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E}},
-    {'C', {0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E}},
-    {'D', {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E}},
-    {'E', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}},
-    {'F', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10}},
-    {'G', {0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F}},
-    {'H', {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}},
-    {'I', {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E}},
-    {'J', {0x07, 0x02, 0x02, 0x02, 0x12, 0x12, 0x0C}},
-    {'K', {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11}},
-    {'L', {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F}},
-    {'M', {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11}},
-    {'N', {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11}},
-    {'O', {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}},
-    {'P', {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10}},
-    {'Q', {0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D}},
-    {'R', {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}},
-    {'S', {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E}},
-    {'T', {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04}},
-    {'U', {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}},
-    {'V', {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04}},
-    {'W', {0x11, 0x11, 0x11, 0x15, 0x15, 0x15, 0x0A}},
-    {'X', {0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11}},
-    {'Y', {0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04}},
-    {'Z', {0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F}},
-    {'0', {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}},
-    {'1', {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E}},
-    {'2', {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F}},
-    {'3', {0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E}},
-    {'4', {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}},
-    {'5', {0x1F, 0x10, 0x10, 0x1E, 0x01, 0x01, 0x1E}},
-    {'6', {0x0E, 0x10, 0x10, 0x1E, 0x11, 0x11, 0x0E}},
-    {'7', {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08}},
-    {'8', {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E}},
-    {'9', {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x01, 0x0E}},
-    {'-', {0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00}},
-    {'.', {0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x0C}},
-    {':', {0x00, 0x0C, 0x0C, 0x00, 0x0C, 0x0C, 0x00}},
-};
 
 static void qemu_splash_pixel(int32_t x, int32_t y,
                               uint8_t red, uint8_t green, uint8_t blue)
@@ -190,58 +151,6 @@ static void qemu_splash_rect(int32_t x, int32_t y,
     qemu_splash_fill_rect(x, y, thickness, height, color);
     qemu_splash_fill_rect(x + width - thickness, y,
                           thickness, height, color);
-}
-
-static const uint8_t *qemu_splash_glyph(char character)
-{
-    if (character == ' ') {
-        static const uint8_t blank[7] = {};
-        return blank;
-    }
-    for (const auto &glyph : QEMU_SPLASH_FONT) {
-        if (glyph.character == character) {
-            return glyph.rows;
-        }
-    }
-    static const uint8_t unknown[7] = {
-        0x1F, 0x11, 0x15, 0x15, 0x15, 0x11, 0x1F
-    };
-    return unknown;
-}
-
-static void qemu_splash_text(const char *text, int32_t center_x,
-                             int32_t top_y, uint8_t scale, uint32_t color)
-{
-    if (text == NULL || scale == 0U) {
-        return;
-    }
-
-    const size_t length = strlen(text);
-    const int32_t text_width =
-        length == 0U ? 0 : static_cast<int32_t>(length * 6U * scale - scale);
-    int32_t cursor_x = center_x - text_width / 2;
-    const uint8_t red = static_cast<uint8_t>((color >> 16) & 0xFFU);
-    const uint8_t green = static_cast<uint8_t>((color >> 8) & 0xFFU);
-    const uint8_t blue = static_cast<uint8_t>(color & 0xFFU);
-
-    for (size_t index = 0; index < length; ++index) {
-        const uint8_t *rows = qemu_splash_glyph(text[index]);
-        for (int32_t row = 0; row < 7; ++row) {
-            for (int32_t column = 0; column < 5; ++column) {
-                if ((rows[row] & (1U << (4 - column))) == 0U) {
-                    continue;
-                }
-                for (uint8_t sy = 0; sy < scale; ++sy) {
-                    for (uint8_t sx = 0; sx < scale; ++sx) {
-                        qemu_splash_pixel(cursor_x + column * scale + sx,
-                                          top_y + row * scale + sy,
-                                          red, green, blue);
-                    }
-                }
-            }
-        }
-        cursor_x += 6 * scale;
-    }
 }
 
 static void qemu_splash_draw_logo(int32_t left, int32_t top)
@@ -293,8 +202,6 @@ static void qemu_splash_draw(uint16_t width, uint16_t height,
     const uint32_t background = 0x121F2EU;
     const uint32_t border = 0x2F4357U;
     const uint32_t accent = 0x53BEDEU;
-    const uint32_t foreground = 0xF1F6FAU;
-    const uint32_t secondary = 0x9DB3C5U;
     const uint32_t track = 0x304558U;
     const int32_t center_x = width / 2;
     const int32_t content_shift_y = height / 30;  // 8 px on the 320x240 panel.
@@ -317,16 +224,26 @@ static void qemu_splash_draw(uint16_t width, uint16_t height,
 
     qemu_splash_draw_logo(logo_left, logo_top);
 
-    qemu_splash_text("SIBOS", center_x,
-                     height * 42 / 100 - content_shift_y, 3, foreground);
-    qemu_splash_text("ESP32-S3 CONTROL SYSTEM",
-                     center_x, height * 57 / 100 - content_shift_y,
-                     1, secondary);
+    qemu.startWrite();
+    qemu.setTextDatum(lgfx::middle_center);
+    qemu.setFont(&fonts::Font4);
+    qemu.setTextColor(qemu.color888(241, 246, 250),
+                       qemu.color888(18, 31, 46));
+    qemu.drawString("SIBOS", center_x,
+                     height * 46 / 100 - content_shift_y);
+
+    qemu.setFont(&fonts::FreeSansBold9pt7b);
+    qemu.setTextColor(qemu.color888(157, 179, 197),
+                       qemu.color888(18, 31, 46));
+    qemu.drawString("ESP32-S3 CONTROL SYSTEM",
+                     center_x, height * 58 / 100 - content_shift_y);
     qemu_splash_fill_rect(width / 4, height * 68 / 100 - content_shift_y,
                           width / 2, 1, border);
-    qemu_splash_text("INITIALIZING SYSTEM",
-                     center_x, height * 76 / 100 - content_shift_y,
-                     1, foreground);
+    qemu.setFont(&fonts::Font2);
+    qemu.setTextColor(qemu.color888(241, 246, 250),
+                       qemu.color888(18, 31, 46));
+    qemu.drawString("INITIALIZING SYSTEM",
+                     center_x, height * 77 / 100 - content_shift_y);
 
     const int32_t progress_width = width / 2;
     const int32_t progress_x = center_x - progress_width / 2;
@@ -336,9 +253,12 @@ static void qemu_splash_draw(uint16_t width, uint16_t height,
     qemu_splash_fill_rect(progress_x, progress_y,
                           progress_width / 3, 4, accent);
 
-    qemu_splash_text(version_line, center_x,
-                     height * 92 / 100 - 3 - content_shift_y,
-                     1, secondary);
+    qemu.setFont(&fonts::Font0);
+    qemu.setTextColor(qemu.color888(157, 179, 197),
+                       qemu.color888(18, 31, 46));
+    qemu.drawString(version_line, center_x,
+                     height * 94 / 100 - content_shift_y);
+    qemu.endWrite();
 }
 
 // FPS cap for legacy mode (~13 FPS = ~77ms per frame)

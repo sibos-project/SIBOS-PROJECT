@@ -1070,6 +1070,8 @@ static void config_saved_network_connect_event_cb(lv_event_t *event)
          * Avoid deleting the currently pressed button from its own callback. */
         return;
     } else if (error == ESP_OK) {
+        /* Reflect the selected SSID without exposing or copying its password. */
+        simple_ui_prefill_saved_network(networks[index].ssid);
         simple_ui_set_wifi_status("Connecting to saved network...",
                                   SIMPLE_UI_WIFI_BUSY);
         config_close_saved_network_popup();

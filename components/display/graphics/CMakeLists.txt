@@ -61,7 +61,7 @@ idf_component_register(
     SRCS ${sources}
     INCLUDE_DIRS "include"
     REQUIRES LVGL_copy common
-    PRIV_REQUIRES esp_lcd esp_lcd_qemu_rgb esp_driver_uart esp_driver_gpio LGFX_copy ESP_LV_PORT_copy
+    PRIV_REQUIRES esp_lcd esp_lcd_qemu_rgb esp_driver_uart esp_driver_gpio LGFX_copy ESP_LV_PORT_copy QEMU_boot
 )
 # LVGL_copy also compiles for QEMU, so expose diagnostic gates regardless of backend.
 idf_component_get_property(lvgl_lib "LVGL_copy" COMPONENT_LIB)

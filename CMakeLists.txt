@@ -36,6 +36,13 @@ include("${SIBOS_PROJECT_ROOT}/components/common/cmake/project_config.cmake")
 # trim the build graph before project.cmake processes the component list.
 sibos_config_get(LGFX_SPLASH_BOOT_TEST_MODE SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
 if(SIBOS_CFG_LGFX_SPLASH_BOOT_TEST_MODE)
+    # Keep standalone splash Kconfig state separate from the full app.
+    # The normal virtual_test profile needs LWIP for Wi-Fi/HTTP services,
+    # whereas the reduced splash-only graph intentionally disables it.
+    set(SDKCONFIG "${CMAKE_BINARY_DIR}/sdkconfig.splash")
+    list(APPEND SDKCONFIG_DEFAULTS
+        "${SIBOS_PROJECT_ROOT}/sdkconfig_presets/sdkconfig.defaults.standalone_splash")
+    set(KCONFIG_DEFCONFIG "${SDKCONFIG_DEFAULTS}")
     # Keep the standalone component search isolated from the full application.
     # In particular, do not discover LVGL_copy/UI/test components: their
     # optional dependency manifests reference Kconfig symbols that are not

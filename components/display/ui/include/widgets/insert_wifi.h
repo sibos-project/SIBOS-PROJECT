@@ -24,6 +24,9 @@ void simple_ui_create(lv_obj_t *parent, simple_ui_connect_cb_t connect_cb);
 /** Recalculate trailing-control positions after the Wi-Fi page is revealed. */
 void simple_ui_refresh_trailing_controls(void);
 
+/** Prefill the SSID and show a nonfunctional password hint for a saved network. */
+void simple_ui_prefill_saved_network(const char *ssid);
+
 /** Update the connection message, spinner and status color from the Wi-Fi state. */
 void simple_ui_set_wifi_status(const char *message, simple_ui_wifi_status_t status);
 

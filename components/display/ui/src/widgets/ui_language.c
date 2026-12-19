@@ -52,6 +52,8 @@ static const ui_language_entry_t s_translations[] = {
     { "File Manager", "Pengelola Berkas" },
     { "Browse SD Card and protected NVS Flash", "Jelajahi Kartu SD dan NVS Flash yang terlindungi" },
     { "Browse SD Card, Internal Flash and protected NVS Flash", "Jelajahi Kartu SD, Flash Internal, dan NVS Flash yang terlindungi" },
+    { "Browse available External SD Card, ", "Jelajahi penyimpanan SD Card Eksternal, " },
+    { "Internal Flash Drive, and NVS Flash storages", "Flash Drive Internal, dan NVS Flash yang tersedia" },
     { "SD", "SD" },
     { "FLASH", "FLASH" },
     { "NVS", "NVS" },

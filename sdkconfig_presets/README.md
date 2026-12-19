@@ -24,7 +24,7 @@ This directory stores the tracked default configuration baselines used by the pr
 | `sdkconfig.defaults.virtual_last` | QEMU | Kconfig | Later/optimized virtual configuration |
 | `sdkconfig.defaults.virtual_test` | QEMU | C macros | Virtual test configuration |
 
-All six presets target ESP32-S3. Only actual_test and virtual_test use the central C-macro table for SIBOS application-level settings; the four first/last presets retain the original Kconfig behavior. ESP-IDF settings and the actual-versus-virtual display backend and buffering choices remain in each preset's Kconfig defaults in every case.
+All six presets target ESP32-S3. Only actual_test and virtual_test use the central C-macro table for SIBOS application-level settings; the four first/last presets retain the original Kconfig behavior. ESP-IDF settings and the actual-versus-virtual display backend and buffering choices remain in each preset's Kconfig defaults in every case. When a native splash-only macro is enabled, root CMake selects a separate generated sdkconfig and appends the standalone_splash defaults; this disables LWIP only for the reduced no-network splash build.
 
 ## Configuration ownership
 
