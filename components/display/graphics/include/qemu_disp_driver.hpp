@@ -1,6 +1,7 @@
 #ifndef QEMU_DISP_DRIVER_HPP
 #define QEMU_DISP_DRIVER_HPP
 
+#include <stdint.h>
 #include "esp_err.h"
 #include "lvgl.h"
 
@@ -14,6 +15,9 @@ extern "C" {
  * For QEMU backend this is a no-op since there's no physical hardware.
  */
 void lcd_init(void);
+void lvgl_port_show_boot_splash(const char *firmware_version);
+esp_err_t qemu_disp_driver_update_boot_splash(const char *status,
+                                               uint8_t progress_percent);
 
 /**
  * @brief Initializes the QEMU virtual RGB panel and registers it with LVGL.

@@ -49,7 +49,9 @@ extern "C" void app_main(void)
 
 #include "core0_task.h"
 #include "core1_task.h"
+#include "boot_splash.h"
 
+#include "esp_app_desc.h"
 #include "esp_log.h"
 #if SIBOS_CFG_WEB_SERVER_ENABLE
 #include "web_ota.h"
@@ -99,10 +101,20 @@ extern "C" void app_main(void)
 {
     ESP_LOGI(TAG, "Starting lvgl_wifi");
 
+    const esp_app_desc_t *app_desc = esp_app_get_description();
+    const char *firmware_version =
+        app_desc != nullptr ? app_desc->version : nullptr;
+    const esp_err_t splash_error = boot_splash_init(firmware_version);
+    if (splash_error != ESP_OK) {
+        ESP_LOGW(TAG, "Native boot splash initialization failed: %s",
+                 esp_err_to_name(splash_error));
+    }
+
 #if SIBOS_CFG_DISPLAY_ONLY_TEST_ENABLE
     ESP_LOGW(TAG, "DISPLAY-ONLY TEST: skipping storage, log capture and optional services");
 #else
     /* Start application log capture before initializing shared services. */
+    boot_splash_update("PREPARING SYSTEM", 8U);
     (void)terminal_log_capture_init();
 
 #if SIBOS_CFG_WEB_SERVER_ENABLE
@@ -115,11 +127,15 @@ extern "C" void app_main(void)
 #endif
 
     /* Initialize shared internal-flash/SD infrastructure before any storage users. */
+    boot_splash_update("PREPARING STORAGE", 12U);
     const esp_err_t storage_init_error = storage_manager_init();
     if (storage_init_error != ESP_OK) {
         ESP_LOGE(TAG, "Storage manager initialization failed: %s",
                  esp_err_to_name(storage_init_error));
     }
+    boot_splash_update(
+        storage_init_error == ESP_OK ? "STORAGE READY" : "STORAGE DEGRADED",
+        20U);
 #if SIBOS_CFG_WEB_SERVER_ENABLE
     web_ota_startup_report_storage_ready(
         storage_init_error == ESP_OK && storage_manager_flash_is_mounted());
@@ -127,6 +143,7 @@ extern "C" void app_main(void)
 
 #if SIBOS_CFG_DEVICES_ENABLE_SD_CARD
     /* Reserve the SD sector bounce buffer in DMA-capable PSRAM, preserving internal DMA RAM for Wi-Fi. */
+    boot_splash_update("PREPARING SD CARD", 22U);
     const esp_err_t sd_dma_prepare_error = sd_card_prepare();
     if (sd_dma_prepare_error != ESP_OK) {
         ESP_LOGE(TAG, "Early SD DMA buffer reservation failed: %s",
@@ -163,6 +180,7 @@ extern "C" void app_main(void)
 #endif /* !SIBOS_CFG_DISPLAY_ONLY_TEST_ENABLE */
 
 #if SIBOS_CFG_DISPLAY_ONLY_TEST_ENABLE
+    boot_splash_update("STARTING DISPLAY TASK", 28U);
     ESP_LOGI(TAG, "Starting display-only Core 1 task immediately (no service settling delay)");
     xTaskCreatePinnedToCore(core0_task, "core0_task", SYS_MON_CORE0_TASK_STACK_SIZE_BYTES, NULL, 5, NULL, 0);
 #elif defined(SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_ONLY) && SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_ONLY
@@ -176,6 +194,7 @@ extern "C" void app_main(void)
     ESP_LOGW(TAG, "Starting diagnostic: production Wi-Fi + HTTP first; LVGL/Core 1 starts afterward");
     xTaskCreatePinnedToCore(core0_task, "core0_task", SYS_MON_CORE0_TASK_STACK_SIZE_BYTES, NULL, 5, NULL, 0);
 #else
+    boot_splash_update("STARTING CORE 0 SERVICES", 28U);
     /*
      * Core 0 initializes Wi-Fi and HTTP before creating the display task.
      * This keeps radio/network startup from overlapping LVGL/display startup.

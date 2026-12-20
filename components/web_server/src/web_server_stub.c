@@ -14,10 +14,13 @@ esp_err_t web_ota_get_progress(web_ota_progress_t *progress)
     return ESP_OK;
 }
 
-esp_err_t web_ota_handshake_request(char *id, size_t id_capacity)
+esp_err_t web_ota_handshake_request(char *id, size_t id_capacity,
+                                    const char *account, const char *address)
 {
     (void)id;
     (void)id_capacity;
+    (void)account;
+    (void)address;
     return ESP_ERR_NOT_SUPPORTED;
 }
 

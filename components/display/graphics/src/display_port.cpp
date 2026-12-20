@@ -1,4 +1,5 @@
 #include "display_port.h"
+#include "boot_splash.h"
 
 #include "esp_log.h"
 #include "sdkconfig.h"
@@ -12,10 +13,51 @@
 #include "lvgl_buffer_init.hpp"
 #elif CONFIG_DISPLAY_PORT_BACKEND_LGFX
 #include "lvgl_port.hpp"
+#include "lgfx_splash_boot.hpp"
 #include "lvgl_buffer_init.hpp"
 #endif
 
 static const char *TAG = "display_port";
+static bool s_boot_splash_active;
+static uint8_t s_boot_splash_progress;
+
+extern "C" esp_err_t boot_splash_init(const char *firmware_version)
+{
+    /* Bring the native panel up before Core 0 begins service initialization. */
+    lcd_init();
+    lvgl_port_show_boot_splash(firmware_version);
+    s_boot_splash_progress = 5U;
+    s_boot_splash_active = true;
+    return ESP_OK;
+}
+
+extern "C" void boot_splash_update(const char *status,
+                                   uint8_t progress_percent)
+{
+    if (!s_boot_splash_active || status == NULL) {
+        return;
+    }
+
+    if (progress_percent > 100U) {
+        progress_percent = 100U;
+    }
+    /* Never let a later startup stage move the visible bar backwards. */
+    if (progress_percent < s_boot_splash_progress) {
+        progress_percent = s_boot_splash_progress;
+    }
+    s_boot_splash_progress = progress_percent;
+
+#if CONFIG_DISPLAY_PORT_BACKEND_QEMU
+    const esp_err_t error =
+        qemu_disp_driver_update_boot_splash(status, s_boot_splash_progress);
+    if (error != ESP_OK) {
+        ESP_LOGW(TAG, "QEMU boot-splash update failed: %s",
+                 esp_err_to_name(error));
+    }
+#elif CONFIG_DISPLAY_PORT_BACKEND_LGFX
+    lgfx_splash_boot_update(status, s_boot_splash_progress);
+#endif
+}
 
 esp_err_t display_port_set_power_save(bool enabled)
 {

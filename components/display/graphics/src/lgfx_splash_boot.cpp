@@ -10,6 +10,7 @@
 /* #include "esp_lcd_qemu_rgb.h"   // <- QEMU only */
 #include "esp_log.h"
 #include <stdio.h>
+#include <string.h>
 
 /* ============================================================
  * 1. Backend configuration
@@ -25,6 +26,10 @@ static constexpr uint8_t LGFX_SPLASH_COLOR_DEPTH = 16;
  * 2. Backend state
  * ============================================================ */
 static const char *TAG = "lgfx_splash";
+static char s_splash_firmware_version[48];
+static char s_splash_status[48];
+static uint8_t s_splash_progress;
+static bool s_splash_rendered;
 LGFX lcd;
 static bool s_lcd_backlight_gpio_ready;
 /* static esp_lcd_panel_handle_t s_qemu_panel; // <- QEMU only */
@@ -36,7 +41,9 @@ static bool s_lcd_backlight_gpio_ready;
  * 3. Shared splash drawing
  * Keep this function line-for-line aligned with its counterpart.
  * ============================================================ */
-static void splash_draw(const char *firmware_version)
+static void splash_draw_full(const char *firmware_version,
+                         const char *status,
+                         uint8_t progress_percent)
 {
     const int32_t width = lcd.width();
     const int32_t height = lcd.height();
@@ -65,7 +72,7 @@ static void splash_draw(const char *firmware_version)
 
     char version_text[48];
     if (firmware_version != nullptr && firmware_version[0] != '\0') {
-        snprintf(version_text, sizeof(version_text), "FIRMWARE  %s",
+        snprintf(version_text, sizeof(version_text), "FIRMWARE  %.37s",
                  firmware_version);
     } else {
         snprintf(version_text, sizeof(version_text), "FIRMWARE BUILD");
@@ -103,15 +110,20 @@ static void splash_draw(const char *firmware_version)
 
     lcd.setFont(&fonts::Font2);
     lcd.setTextColor(foreground, background);
-    lcd.drawString("INITIALIZING SYSTEM", center_x, status_y);
+    lcd.drawString(status != nullptr ? status : "INITIALIZING SYSTEM",
+                   center_x, status_y);
 
     const int32_t progress_width = width / 2;
     const int32_t progress_height = 4;
     const int32_t progress_x = center_x - progress_width / 2;
     lcd.fillRoundRect(progress_x, progress_y, progress_width,
                          progress_height, 2, progress_track);
-    lcd.fillRoundRect(progress_x, progress_y, progress_width / 3,
-                         progress_height, 2, accent);
+    const int32_t progress_fill_width =
+        progress_width * static_cast<int32_t>(progress_percent > 100U ? 100U : progress_percent) / 100;
+    if (progress_fill_width > 0) {
+        lcd.fillRoundRect(progress_x, progress_y, progress_fill_width,
+                          progress_height, 2, accent);
+    }
 
     lcd.setFont(&fonts::Font0);
     lcd.setTextColor(secondary, background);
@@ -120,6 +132,89 @@ static void splash_draw(const char *firmware_version)
     lcd.endWrite();
     /* qemu.endWrite(); // <- QEMU has its own sprite */
     /* qemu_lgfx_present(s_qemu_panel); // <- QEMU presents after drawing */
+}
+
+/*
+ * Subsequent updates touch only the status text bounds and newly-added
+ * progress pixels. The logo, frame, background, and progress track are
+ * intentionally left untouched after the first frame.
+ */
+static void splash_update_regions(const char *status, uint8_t progress_percent)
+{
+    const int32_t width = lcd.width();
+    const int32_t height = lcd.height();
+    if (!s_splash_rendered || width < 160 || height < 120) {
+        return;
+    }
+
+    const int32_t center_x = width / 2;
+    const int32_t content_shift_y = height / 30;
+    const int32_t status_y = height * 77 / 100 - content_shift_y;
+    const int32_t progress_y = height * 86 / 100 - content_shift_y;
+
+    const uint32_t background = lcd.color888(18, 31, 46);
+    const uint32_t accent = lcd.color888(83, 190, 222);
+    const uint32_t foreground = lcd.color888(241, 246, 250);
+
+    char next_status[sizeof(s_splash_status)];
+    snprintf(next_status, sizeof(next_status), "%s",
+             status != nullptr ? status : "INITIALIZING SYSTEM");
+    next_status[sizeof(next_status) - 1U] = '\0';
+
+    if (progress_percent > 100U) {
+        progress_percent = 100U;
+    }
+    if (progress_percent < s_splash_progress) {
+        progress_percent = s_splash_progress;
+    }
+
+    const bool status_changed = strcmp(next_status, s_splash_status) != 0;
+    const int32_t progress_width = width / 2;
+    const int32_t progress_x = center_x - progress_width / 2;
+    const int32_t old_fill_width =
+        progress_width * static_cast<int32_t>(s_splash_progress) / 100;
+    const int32_t new_fill_width =
+        progress_width * static_cast<int32_t>(progress_percent) / 100;
+    const bool progress_changed = new_fill_width > old_fill_width;
+
+    if (!status_changed && !progress_changed) {
+        return;
+    }
+
+    lcd.startWrite();
+
+    if (status_changed) {
+        lcd.setFont(&fonts::Font2);
+        lcd.setTextDatum(lgfx::middle_center);
+        const int32_t old_text_width = lcd.textWidth(s_splash_status);
+        const int32_t new_text_width = lcd.textWidth(next_status);
+        int32_t clear_width =
+            (old_text_width > new_text_width ? old_text_width : new_text_width) + 8;
+        if (clear_width > width - 32) {
+            clear_width = width - 32;
+        }
+
+        lcd.fillRect(center_x - clear_width / 2, status_y - 10,
+                     clear_width, 20, background);
+        lcd.setTextColor(foreground, background);
+        lcd.drawString(next_status, center_x, status_y);
+    }
+
+    if (progress_changed) {
+        /* Overlap by the corner radius so each append retains a rounded tip. */
+        const int32_t append_start = old_fill_width > 2
+                                         ? old_fill_width - 2
+                                         : 0;
+        lcd.fillRoundRect(progress_x + append_start, progress_y,
+                          new_fill_width - append_start, 4, 2, accent);
+    }
+
+    lcd.endWrite();
+
+    if (status_changed) {
+        snprintf(s_splash_status, sizeof(s_splash_status), "%s", next_status);
+    }
+    s_splash_progress = progress_percent;
 }
 
 /* ============================================================
@@ -211,12 +306,27 @@ void lgfx_splash_boot_render(const char *firmware_version)
 {
     if (lcd.width() < 160 || lcd.height() < 120) { return; }
 
-    splash_draw(firmware_version);
+    snprintf(s_splash_firmware_version, sizeof(s_splash_firmware_version),
+             "%s", firmware_version != nullptr ? firmware_version : "");
+    s_splash_firmware_version[sizeof(s_splash_firmware_version) - 1U] = '\0';
+    snprintf(s_splash_status, sizeof(s_splash_status), "%s", "INITIALIZING DISPLAY");
+    s_splash_progress = 5U;
+    splash_draw_full(s_splash_firmware_version, s_splash_status, s_splash_progress);
+    s_splash_rendered = true;
     ESP_LOGI(TAG, "Native LovyanGFX boot splash rendered (%ldx%ld)",
              static_cast<long>(lcd.width()),
              static_cast<long>(lcd.height()));
 
     /* return qemu_lgfx_present(s_qemu_panel); // <- QEMU returns this */
+}
+
+void lgfx_splash_boot_update(const char *status, uint8_t progress_percent)
+{
+    if (lcd.width() < 160 || lcd.height() < 120) {
+        return;
+    }
+
+    splash_update_regions(status, progress_percent);
 }
 
 /* QEMU backend owns qemu_splash_boot_render() and returns presentation status. */

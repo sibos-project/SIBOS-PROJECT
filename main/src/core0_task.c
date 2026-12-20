@@ -10,12 +10,14 @@
 #include "wifi_manager.h"
 #include "web_server.h"
 #include "project_config.h"
+#include "boot_splash.h"
 #if SIBOS_CFG_WEB_SERVER_ENABLE
 #include "web_ota.h"
 #endif
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "esp_ota_ops.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -63,6 +65,10 @@ static void log_diagnostic_internal_heap(const char *stage)
 static void wait_for_wifi_startup_before_ui(void)
 {
     const TickType_t start_tick = xTaskGetTickCount();
+    const int64_t wait_started_us = esp_timer_get_time();
+    int64_t last_progress_update_us = wait_started_us;
+    uint8_t last_reported_progress = 60U;
+    boot_splash_update("WAITING FOR WIFI", last_reported_progress);
     const TickType_t min_settle_ticks =
         pdMS_TO_TICKS(CORE1_WIFI_MIN_SETTLE_MS);
     const TickType_t timeout_ticks =
@@ -77,6 +83,22 @@ static void wait_for_wifi_startup_before_ui(void)
     while (true) {
         status_valid = (wifi_manager_get_status(&status) == ESP_OK);
         const TickType_t elapsed_ticks = xTaskGetTickCount() - start_tick;
+        const int64_t now_us = esp_timer_get_time();
+        const int64_t elapsed_us = now_us - wait_started_us;
+        const int64_t timeout_us =
+            (int64_t)CORE1_WIFI_READY_TIMEOUT_MS * 1000LL;
+        uint8_t progress = 60U;
+        if (elapsed_us >= timeout_us) {
+            progress = 72U;
+        } else if (elapsed_us > 0) {
+            progress = (uint8_t)(60LL + (elapsed_us * 12LL) / timeout_us);
+        }
+        if (progress != last_reported_progress &&
+            (now_us - last_progress_update_us >= 200000LL || progress == 72U)) {
+            boot_splash_update("WAITING FOR WIFI", progress);
+            last_reported_progress = progress;
+            last_progress_update_us = now_us;
+        }
 
         const bool station_ready =
             status_valid && status.state == WIFI_MANAGER_STATE_CONNECTED;
@@ -105,10 +127,12 @@ static void wait_for_wifi_startup_before_ui(void)
     if (status_valid && status.state == WIFI_MANAGER_STATE_CONNECTED) {
         /* Allow the AP+STA channel and DHCP state to remain stable briefly. */
         vTaskDelay(pdMS_TO_TICKS(CORE1_WIFI_CONNECTED_GRACE_MS));
+        boot_splash_update("WIFI CONNECTED", 75U);
         ESP_LOGI(TAG,
                  "Wi-Fi is ready (STA=%s, IP=%s); starting display/UI",
                  status.ssid, status.ip_address);
     } else if (timed_out) {
+        boot_splash_update("WIFI TIMEOUT - CONTINUING", 75U);
         ESP_LOGW(TAG,
                  "Wi-Fi startup wait reached %u ms (state=%d, AP=%s, STA=%s); "
                  "starting display/UI while station retries continue",
@@ -117,6 +141,7 @@ static void wait_for_wifi_startup_before_ui(void)
                  status_valid && status.ap_active ? "active" : "unavailable",
                  status_valid && status.ssid[0] != '\0' ? status.ssid : "none");
     } else {
+        boot_splash_update("RECOVERY AP READY", 75U);
         ESP_LOGI(TAG,
                  "Recovery AP has settled (STA is not required); starting display/UI");
     }
@@ -126,6 +151,7 @@ static void wait_for_wifi_startup_before_ui(void)
 void core0_task(void *arg)
 {
     (void)arg;
+    boot_splash_update("PREPARING RUNTIME", 30U);
     ESP_LOGI(TAG, "Core 0 task started");
 
     /*
@@ -173,6 +199,7 @@ void core0_task(void *arg)
     ESP_LOGI(TAG, "Libc timekeeping initialized before early display startup");
 #endif
 
+    boot_splash_update("INITIALIZING DEVICE DATA", 32U);
     esp_err_t err = device_data_init(8);
     if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
         ESP_LOGE(TAG, "Device data initialization failed: %s", esp_err_to_name(err));
@@ -185,6 +212,7 @@ void core0_task(void *arg)
      * and the active buzzer. Install its IRAM GPIO ISR service before the
      * INA226 driver registers any other per-pin GPIO interrupt handler.
      */
+    boot_splash_update("INITIALIZING BOARD CONTROL", 35U);
     err = control_manager_init();
     if (err != ESP_OK && err != ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGE(TAG, "Board control initialization failed: %s",
@@ -200,6 +228,7 @@ void core0_task(void *arg)
     bool core1_started_early = false;
 #if defined(CONFIG_SIBOS_DISPLAY_STARTUP_EARLY) && CONFIG_SIBOS_DISPLAY_STARTUP_EARLY
     if (!SIBOS_CFG_WIFI_MANAGER_ENABLE && !SIBOS_CFG_DEVICES_ENABLE) {
+        boot_splash_update("STARTING LVGL", 78U);
         const BaseType_t core1_result =
             xTaskCreatePinnedToCore(core1_task, "core1_task", SYS_MON_CORE1_TASK_STACK_SIZE_BYTES, NULL, 8, NULL, 1);
         if (core1_result == pdPASS) {
@@ -217,6 +246,9 @@ void core0_task(void *arg)
     (defined(SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_DELAYED) && SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_DELAYED)
     log_diagnostic_internal_heap("before_wifi_manager");
 #endif
+    if (!core1_started_early) {
+        boot_splash_update("STARTING WIFI", 40U);
+    }
     err = wifi_manager_init();
 #if SIBOS_CFG_WEB_SERVER_ENABLE
     bool ota_core0_services_ready = (err == ESP_OK);
@@ -229,11 +261,18 @@ void core0_task(void *arg)
     if (err != ESP_OK && err != ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGW(TAG, "Wi-Fi station is unavailable: %s", esp_err_to_name(err));
     }
+    if (!core1_started_early) {
+        boot_splash_update("WIFI MANAGER READY", 48U);
+        boot_splash_update("STARTING WEB SERVER", 52U);
+    }
 
     /* The HTTP service follows the STA address and starts after DHCP succeeds. */
     err = web_server_init();
     if (err != ESP_OK && err != ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGW(TAG, "Web server did not initialize: %s", esp_err_to_name(err));
+    }
+    if (!core1_started_early) {
+        boot_splash_update("WEB SERVER INITIALIZED", 58U);
     }
 #if SIBOS_CFG_WEB_SERVER_ENABLE
     ota_core0_services_ready = ota_core0_services_ready && (err == ESP_OK);
@@ -254,7 +293,9 @@ void core0_task(void *arg)
     ESP_LOGW(TAG, "Wi-Fi + production HTTP + LVGL/Core 1 diagnostic active; terminal and sensor workloads are intentionally disabled");
     ESP_LOGI(TAG, "Waiting %u ms before starting the display/UI task",
              (unsigned)CORE1_STARTUP_DELAY_MS);
+    boot_splash_update("WAITING FOR NETWORK SETTLE", 62U);
     vTaskDelay(pdMS_TO_TICKS(CORE1_STARTUP_DELAY_MS));
+    boot_splash_update("STARTING LVGL", 78U);
     log_diagnostic_internal_heap("before_core1_start");
     const BaseType_t core1_result =
         xTaskCreatePinnedToCore(core1_task, "core1_task", SYS_MON_CORE1_TASK_STACK_SIZE_BYTES, NULL, 8, NULL, 1);
@@ -276,7 +317,9 @@ void core0_task(void *arg)
     log_diagnostic_internal_heap("after_web_server");
     ESP_LOGW(TAG, "Waiting %u ms before starting Core 1 so AP+STA and HTTP can settle",
              (unsigned)CORE1_STARTUP_DELAY_MS);
+    boot_splash_update("WAITING FOR NETWORK SETTLE", 62U);
     vTaskDelay(pdMS_TO_TICKS(CORE1_STARTUP_DELAY_MS));
+    boot_splash_update("STARTING LVGL", 78U);
     log_diagnostic_internal_heap("before_core1_start");
     const BaseType_t core1_result =
         xTaskCreatePinnedToCore(core1_task, "core1_task", SYS_MON_CORE1_TASK_STACK_SIZE_BYTES, NULL, 8, NULL, 1);
@@ -300,6 +343,7 @@ void core0_task(void *arg)
          * for the station to obtain an IP (or a bounded timeout) before LVGL.
          */
         wait_for_wifi_startup_before_ui();
+        boot_splash_update("STARTING LVGL", 78U);
 
         const BaseType_t core1_result =
             xTaskCreatePinnedToCore(core1_task, "core1_task", SYS_MON_CORE1_TASK_STACK_SIZE_BYTES, NULL, 8, NULL, 1);

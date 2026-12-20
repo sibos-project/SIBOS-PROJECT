@@ -784,14 +784,14 @@ void lvgl_master_set_web_auth_status(bool available, bool configured)
 {
     logged_users_screen_set_account_status(available, configured);
     ui_theme_mark_page_dirty(s_pages[LVGL_MASTER_PAGE_LOGGED_USERS]);
-    ui_theme_refresh();
 }
 
 void lvgl_master_set_logged_users(const lvgl_master_user_entry_t *users, size_t count)
 {
     logged_users_screen_set_users(users, count);
+    /* Keep this page eligible for the next deliberate theme change, without
+     * triggering a full theme walk on every client-monitor polling cycle. */
     ui_theme_mark_page_dirty(s_pages[LVGL_MASTER_PAGE_LOGGED_USERS]);
-    ui_theme_refresh();
 }
 
 void lvgl_master_show_login_notification(const char *username,

@@ -3,7 +3,10 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
+#include "lwip/inet.h"
+#include "lwip/sockets.h"
 
+#include "esp_http_server.h"
 #include "web_auth.h"
 #include "web_server.h"
 
@@ -88,6 +91,8 @@ static portMUX_TYPE s_transfer_state_lock = portMUX_INITIALIZER_UNLOCKED;
 
 typedef struct {
     char id[WEB_OTA_HANDSHAKE_ID_LENGTH + 1U];
+    char account[WEB_OTA_HANDSHAKE_ACCOUNT_LENGTH];
+    char address[WEB_OTA_HANDSHAKE_ADDRESS_LENGTH];
     web_ota_handshake_state_t state;
     TickType_t state_started;
     unsigned failed_attempts;
@@ -154,6 +159,10 @@ static void ota_handshake_snapshot_locked(
     status->failed_attempts = s_handshake.failed_attempts;
     status->last_error = s_handshake.last_error;
     status->remaining_ms = 0U;
+    (void)strlcpy(status->account, s_handshake.account,
+                  sizeof(status->account));
+    (void)strlcpy(status->address, s_handshake.address,
+                  sizeof(status->address));
 
     uint32_t duration_ms = 0U;
     switch (s_handshake.state) {
@@ -212,7 +221,8 @@ esp_err_t web_ota_get_progress(web_ota_progress_t *progress)
     return ESP_OK;
 }
 
-esp_err_t web_ota_handshake_request(char *id, size_t id_capacity)
+esp_err_t web_ota_handshake_request(char *id, size_t id_capacity,
+                                    const char *account, const char *address)
 {
     if (id == NULL || id_capacity < WEB_OTA_HANDSHAKE_ID_LENGTH + 1U) {
         return ESP_ERR_INVALID_ARG;
@@ -244,6 +254,12 @@ esp_err_t web_ota_handshake_request(char *id, size_t id_capacity)
     }
 
     memcpy(s_handshake.id, token, sizeof(token));
+    (void)strlcpy(s_handshake.account,
+                  account != NULL && account[0] != '\0' ? account : "Unknown",
+                  sizeof(s_handshake.account));
+    (void)strlcpy(s_handshake.address,
+                  address != NULL && address[0] != '\0' ? address : "Unknown",
+                  sizeof(s_handshake.address));
     s_handshake.state = WEB_OTA_HANDSHAKE_WAITING_FOR_DISPLAY;
     s_handshake.state_started = now;
     s_handshake.last_error = ESP_OK;
@@ -741,6 +757,48 @@ static const char *ota_handshake_state_name(web_ota_handshake_state_t state)
     }
 }
 
+static void ota_handshake_format_peer_address(httpd_req_t *request,
+                                               char *address,
+                                               size_t address_capacity)
+{
+    if (address == NULL || address_capacity == 0U) return;
+    (void)strlcpy(address, "Unknown", address_capacity);
+    if (request == NULL) return;
+
+    const int socket_fd = httpd_req_to_sockfd(request);
+    if (socket_fd < 0) return;
+
+    struct sockaddr_storage peer = {0};
+    socklen_t peer_length = sizeof(peer);
+    if (getpeername(socket_fd, (struct sockaddr *)&peer, &peer_length) != 0) {
+        return;
+    }
+
+    const void *peer_address = NULL;
+    int address_family = peer.ss_family;
+    if (peer.ss_family == AF_INET) {
+        const struct sockaddr_in *peer4 = (const struct sockaddr_in *)&peer;
+        peer_address = &peer4->sin_addr;
+#if LWIP_IPV6
+    } else if (peer.ss_family == AF_INET6) {
+        const struct sockaddr_in6 *peer6 = (const struct sockaddr_in6 *)&peer;
+        if (IN6_IS_ADDR_V4MAPPED(&peer6->sin6_addr)) {
+            address_family = AF_INET;
+            peer_address = &peer6->sin6_addr.s6_addr[12];
+        } else {
+            peer_address = &peer6->sin6_addr;
+        }
+#endif
+    }
+
+    if (peer_address != NULL) {
+        if (inet_ntop(address_family, peer_address,
+                      address, address_capacity) == NULL) {
+            (void)strlcpy(address, "Unknown", address_capacity);
+        }
+    }
+}
+
 static esp_err_t ota_handshake_request_handler(httpd_req_t *request)
 {
     if (web_auth_require_admin_session(request) != ESP_OK) return ESP_OK;
@@ -752,7 +810,17 @@ static esp_err_t ota_handshake_request_handler(httpd_req_t *request)
     }
 
     char id[WEB_OTA_HANDSHAKE_ID_LENGTH + 1U] = {0};
-    const esp_err_t error = web_ota_handshake_request(id, sizeof(id));
+    char account[WEB_OTA_HANDSHAKE_ACCOUNT_LENGTH] = {0};
+    char address[WEB_OTA_HANDSHAKE_ADDRESS_LENGTH] = {0};
+    const char *authenticated_account = web_auth_peek_username(request);
+    (void)strlcpy(account,
+                  authenticated_account != NULL && authenticated_account[0] != '\0'
+                      ? authenticated_account : "Unknown account",
+                  sizeof(account));
+    ota_handshake_format_peer_address(request, address, sizeof(address));
+
+    const esp_err_t error = web_ota_handshake_request(
+        id, sizeof(id), account, address);
     if (error != ESP_OK) {
         web_ota_handshake_status_t status = {0};
         (void)web_ota_handshake_get_status(&status);

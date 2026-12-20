@@ -4,6 +4,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 #include "esp_err.h"
 
 /**
@@ -22,6 +23,9 @@ void lgfx_splash_boot_init(void);
  * @param firmware_version Optional application version string.
  */
 void lgfx_splash_boot_render(const char *firmware_version);
+
+/** Update the native splash without requiring LVGL to be initialized. */
+void lgfx_splash_boot_update(const char *status, uint8_t progress_percent);
 
 /**
  * @brief Control the physical LCD backlight.

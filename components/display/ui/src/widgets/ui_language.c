@@ -137,7 +137,7 @@ static const ui_language_entry_t s_translations[] = {
     { "PROCESSING...", "SEDANG DIPROSES..." },
     { "This also revokes every session for this user.", "Tindakan ini juga mencabut semua sesi pengguna ini." },
     { "Delete account also revokes every active session.", "Menghapus akun juga mencabut semua sesi aktif." },
-    { "Owner/Admin accounts cannot be deleted from this screen.", "Akun Owner/Admin tidak dapat dihapus dari layar ini." },
+    { "Owner/Admin accounts can only be deleted from web", "Akun Owner/Admin hanya mampu dihapus dari web" },
     { "Session or account was not found. Refresh the list.", "Sesi atau akun tidak ditemukan. Perbarui daftar." },
     { "Privileged accounts cannot be deleted from this screen.", "Akun dengan hak istimewa tidak dapat dihapus dari layar ini." },
     { "Action failed. Check NVS and server status.", "Tindakan gagal. Periksa NVS dan status server." },

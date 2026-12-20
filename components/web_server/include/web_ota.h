@@ -36,6 +36,8 @@ esp_err_t web_ota_get_progress(web_ota_progress_t *progress);
 
 /* Local-display authorization handshake for authenticated browser OTA. */
 #define WEB_OTA_HANDSHAKE_ID_LENGTH 32U
+#define WEB_OTA_HANDSHAKE_ACCOUNT_LENGTH 33U
+#define WEB_OTA_HANDSHAKE_ADDRESS_LENGTH 46U
 
 typedef enum {
     WEB_OTA_HANDSHAKE_IDLE = 0,
@@ -54,10 +56,14 @@ typedef struct {
     unsigned failed_attempts;
     uint32_t remaining_ms;
     esp_err_t last_error;
+    char account[WEB_OTA_HANDSHAKE_ACCOUNT_LENGTH];
+    char address[WEB_OTA_HANDSHAKE_ADDRESS_LENGTH];
 } web_ota_handshake_status_t;
 
-/* Create a 128-bit random handshake ID and start the 15-second display window. */
-esp_err_t web_ota_handshake_request(char *id, size_t id_capacity);
+/* Create a 128-bit random handshake ID and start the 15-second display window.
+ * Source details are copied into the status snapshot for the local UI. */
+esp_err_t web_ota_handshake_request(char *id, size_t id_capacity,
+                                    const char *account, const char *address);
 /* Core-1 snapshot used by the Firmware screen while scanning for a request. */
 esp_err_t web_ota_handshake_get_status(web_ota_handshake_status_t *status);
 /* Authenticated browser status lookup; only the matching request ID is accepted. */

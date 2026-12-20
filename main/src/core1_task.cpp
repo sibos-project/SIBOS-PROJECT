@@ -6,6 +6,7 @@
 #include "display_port.h"
 #include "graphics_tests.h"
 #include "lvgl_port.hpp"
+#include "boot_splash.h"
 #include "esp_log.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
@@ -85,15 +86,13 @@ void core1_task(void *arg)
     log_core1_diagnostic_heap("before_lcd_init");
 #endif
 
-    lcd_init();
-    const esp_app_desc_t *boot_app_desc = esp_app_get_description();
-    lvgl_port_show_boot_splash(
-        boot_app_desc != NULL ? boot_app_desc->version : NULL);
+    boot_splash_update("INSTANTIATING LVGL", 80U);
 #if (defined(SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_DELAYED) && SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_DELAYED) || \
     (defined(SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_ONLY) && SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_ONLY)
     log_core1_diagnostic_heap("after_lcd_init");
 #endif
     lv_init();
+    boot_splash_update("INITIALIZING DISPLAY", 85U);
     lv_tick_set_cb(lvgl_tick_cb);
 
     display_port_config_t display_config = {};
@@ -108,6 +107,7 @@ void core1_task(void *arg)
 
     lv_display_t *display = display_port_init(&display_config);
     if (display == NULL) {
+        boot_splash_update("DISPLAY INIT FAILED", 88U);
         ESP_LOGE(TAG, "Display initialization failed");
 #if SIBOS_CFG_WEB_SERVER_ENABLE
         web_ota_startup_report_ui_ready(false);
@@ -128,6 +128,7 @@ void core1_task(void *arg)
     (defined(SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_ONLY) && SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_ONLY)
     log_core1_diagnostic_heap("after_display_port_init");
 #endif
+    boot_splash_update("BUILDING APPLICATION UI", 92U);
 
 #if defined(SIBOS_CFG_GRAPHICS_TESTS_AUTO_START) && SIBOS_CFG_GRAPHICS_TESTS_AUTO_START
     esp_err_t test_err = graphics_tests_start(display);
@@ -140,6 +141,7 @@ void core1_task(void *arg)
         return;
     }
     ESP_LOGI(TAG, "Graphics test launcher started");
+    boot_splash_update("GRAPHICS TEST READY", 100U);
 #if SIBOS_CFG_WEB_SERVER_ENABLE
     web_ota_startup_report_ui_ready(true);
 #endif
@@ -152,6 +154,7 @@ void core1_task(void *arg)
     // lv_demo_benchmark();
     // color_test_start(display);
     ESP_LOGI(TAG, "Application UI started");
+    boot_splash_update("SYSTEM READY", 100U);
 #endif
 #if (defined(SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_DELAYED) && SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_DELAYED) || \
     (defined(SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_ONLY) && SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_ONLY)

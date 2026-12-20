@@ -65,7 +65,7 @@ static void splash_draw(const char *firmware_version)
 
     char version_text[48];
     if (firmware_version != nullptr && firmware_version[0] != '\0') {
-        snprintf(version_text, sizeof(version_text), "FIRMWARE  %s",
+        snprintf(version_text, sizeof(version_text), "FIRMWARE  %.37s",
                  firmware_version);
     } else {
         snprintf(version_text, sizeof(version_text), "FIRMWARE BUILD");
@@ -103,14 +103,14 @@ static void splash_draw(const char *firmware_version)
 
     qemu.setFont(&fonts::Font2);
     qemu.setTextColor(foreground, background);
-    qemu.drawString("INITIALIZING SYSTEM", center_x, status_y);
+    qemu.drawString("INITIALIZING DISPLAY", center_x, status_y);
 
     const int32_t progress_width = width / 2;
     const int32_t progress_height = 4;
     const int32_t progress_x = center_x - progress_width / 2;
     qemu.fillRoundRect(progress_x, progress_y, progress_width,
                          progress_height, 2, progress_track);
-    qemu.fillRoundRect(progress_x, progress_y, progress_width / 3,
+    qemu.fillRoundRect(progress_x, progress_y, progress_width * 5 / 100,
                          progress_height, 2, accent);
 
     qemu.setFont(&fonts::Font0);

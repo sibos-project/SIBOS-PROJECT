@@ -7,6 +7,10 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "esp_log.h"
+
+static const char *TAG = "wifi_trailing";
+
 /* UI objects */
 static lv_obj_t *ssid_textarea;
 static lv_obj_t *password_textarea;
@@ -147,9 +151,9 @@ static void wifi_keyboard_draw_task_added_cb(lv_event_t *event)
  * text area. Increase an inset to move that icon left; decrease it to
  * move the icon right. The two controls are intentionally independent.
  */
-#define WIFI_PASSWORD_EYE_RIGHT_INSET          (-40)
-#define WIFI_CONNECTION_SPINNER_RIGHT_INSET    (-15)
-#define WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET (-9)
+#define WIFI_PASSWORD_EYE_RIGHT_INSET          (-40)  // before -40
+#define WIFI_CONNECTION_SPINNER_RIGHT_INSET    (-33)  // before -15
+#define WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET 0     // before -9
 #define WIFI_PASSWORD_EYE_SIZE                 32
 #define WIFI_CONNECTION_SPINNER_SIZE           18
 
@@ -164,11 +168,27 @@ static void wifi_keyboard_draw_task_added_cb(lv_event_t *event)
 static void align_wifi_trailing_icon(lv_obj_t *icon,
                                      lv_obj_t *textarea,
                                      lv_coord_t right_inset,
-                                     lv_coord_t vertical_offset)
+                                     lv_coord_t vertical_offset,
+                                     const char *reason)
 {
     if (icon == NULL || textarea == NULL ||
         lv_obj_get_parent(icon) != lv_obj_get_parent(textarea)) {
         return;
+    }
+
+    /*
+     * LVGL skips hidden subtrees while resolving layout. The spinner is
+     * intentionally hidden until a connection attempt starts, so do not
+     * calculate its position while either it or one of its ancestors is
+     * hidden. It is aligned when it becomes visible.
+     */
+    if (icon == connection_spinner) {
+        for (lv_obj_t *ancestor = icon; ancestor != NULL;
+             ancestor = lv_obj_get_parent(ancestor)) {
+            if (lv_obj_is_hidden(ancestor)) {
+                return;
+            }
+        }
     }
 
     /*
@@ -177,8 +197,50 @@ static void align_wifi_trailing_icon(lv_obj_t *icon,
      * already inside that layout pass and the textarea's new coordinates
      * have already been stored.
      */
+    lv_area_t textarea_area;
+    lv_area_t parent_area;
+    lv_area_t icon_area;
+    lv_obj_get_coords(textarea, &textarea_area);
+    lv_obj_get_coords(lv_obj_get_parent(textarea), &parent_area);
+    lv_obj_get_coords(icon, &icon_area);
+
+    lv_obj_t *parent = lv_obj_get_parent(textarea);
+    ESP_LOGI(TAG,
+             "%s before: textarea=(%d,%d)-(%d,%d) size=%dx%d content=%dx%d pad=(%d,%d) border=%d margin_left=%d parent=(%d,%d)-(%d,%d) parent_pad=(%d,%d) parent_border=%d parent_scroll=(%d,%d,%d) parent_xy=(%d,%d) textarea_xy=(%d,%d) base_delta=(%d,%d) icon=(%d,%d)-(%d,%d) size=%dx%d",
+             reason, (int)textarea_area.x1, (int)textarea_area.y1,
+             (int)textarea_area.x2, (int)textarea_area.y2,
+             (int)lv_obj_get_width(textarea), (int)lv_obj_get_height(textarea),
+             (int)lv_obj_get_content_width(textarea),
+             (int)lv_obj_get_content_height(textarea),
+             (int)lv_obj_get_style_pad_left(textarea, LV_PART_MAIN),
+             (int)lv_obj_get_style_pad_right(textarea, LV_PART_MAIN),
+             (int)lv_obj_get_style_border_width(textarea, LV_PART_MAIN),
+             (int)lv_obj_get_style_margin_left(textarea, LV_PART_MAIN),
+             (int)parent_area.x2 - (int)parent_area.x1 + 1,
+             (int)parent_area.y2 - (int)parent_area.y1 + 1,
+             (int)parent_area.x1, (int)parent_area.y1,
+             (int)lv_obj_get_style_pad_left(parent, LV_PART_MAIN),
+             (int)lv_obj_get_style_pad_right(parent, LV_PART_MAIN),
+             (int)lv_obj_get_style_border_width(parent, LV_PART_MAIN),
+             (int)lv_obj_get_scroll_left(parent),
+             (int)lv_obj_get_scroll_top(parent),
+             (int)lv_obj_get_scroll_right(parent),
+             (int)lv_obj_get_x(parent), (int)lv_obj_get_y(parent),
+             (int)lv_obj_get_x(textarea), (int)lv_obj_get_y(textarea),
+             (int)textarea_area.x1 - (int)parent_area.x1,
+             (int)textarea_area.y1 - (int)parent_area.y1,
+             (int)icon_area.x1, (int)icon_area.y1,
+             (int)icon_area.x2, (int)icon_area.y2,
+             (int)lv_obj_get_width(icon), (int)lv_obj_get_height(icon));
+
     lv_obj_align_to(icon, textarea, LV_ALIGN_RIGHT_MID,
                     -right_inset, vertical_offset);
+
+    lv_obj_get_coords(icon, &icon_area);
+    ESP_LOGI(TAG, "%s after: icon=(%d,%d)-(%d,%d) relative=(%d,%d)",
+             reason, (int)icon_area.x1, (int)icon_area.y1,
+             (int)icon_area.x2, (int)icon_area.y2,
+             (int)lv_obj_get_x(icon), (int)lv_obj_get_y(icon));
 }
 
 static void password_textarea_size_changed_cb(lv_event_t *event)
@@ -189,7 +251,8 @@ static void password_textarea_size_changed_cb(lv_event_t *event)
 
     align_wifi_trailing_icon(password_eye,
                              lv_event_get_target_obj(event),
-                             WIFI_PASSWORD_EYE_RIGHT_INSET, 0);
+                             WIFI_PASSWORD_EYE_RIGHT_INSET, 0,
+                             "password SIZE_CHANGED");
 }
 
 static void ssid_textarea_size_changed_cb(lv_event_t *event)
@@ -201,27 +264,48 @@ static void ssid_textarea_size_changed_cb(lv_event_t *event)
     align_wifi_trailing_icon(connection_spinner,
                              lv_event_get_target_obj(event),
                              WIFI_CONNECTION_SPINNER_RIGHT_INSET,
-                             WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET);
+                             WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET,
+                             "SSID SIZE_CHANGED");
 }
 
 /*
- * The Wi-Fi page is created as a hidden sub-page. Re-resolve the screen layout
- * after it becomes visible, then re-anchor both sibling controls to the final
- * textarea rectangles. This preserves the tuned offsets across display ports.
+ * Run after the current LVGL event/layout pass. A hidden Wi-Fi page defers its
+ * percentage-based child layout until it is shown; aligning from the page
+ * switch callback can therefore capture an intermediate textarea rectangle.
  */
-void simple_ui_refresh_trailing_controls(void)
+static void simple_ui_refresh_trailing_controls_async(void *user_data)
 {
-    if (ssid_textarea == NULL && password_textarea == NULL) {
+    (void)user_data;
+
+    if (ssid_textarea == NULL || password_textarea == NULL ||
+        lv_obj_is_hidden(lv_obj_get_parent(ssid_textarea))) {
         return;
     }
 
-    lv_obj_update_layout(ssid_textarea != NULL ? ssid_textarea : password_textarea);
+    /* Resolve the complete page, including sibling overlay geometry, first. */
+    lv_obj_t *wifi_page = lv_obj_get_parent(ssid_textarea);
+    lv_obj_update_layout(wifi_page);
 
     align_wifi_trailing_icon(password_eye, password_textarea,
-                             WIFI_PASSWORD_EYE_RIGHT_INSET, 0);
+                             WIFI_PASSWORD_EYE_RIGHT_INSET, 0,
+                             "page-show async password");
     align_wifi_trailing_icon(connection_spinner, ssid_textarea,
                              WIFI_CONNECTION_SPINNER_RIGHT_INSET,
-                             WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET);
+                             WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET,
+                             "page-show async spinner");
+}
+
+/*
+ * Queue the final alignment rather than calculating it inside the page-switch
+ * event. This lets LVGL finish revealing and resolving the Wi-Fi page first.
+ */
+void simple_ui_refresh_trailing_controls(void)
+{
+    if (ssid_textarea == NULL || password_textarea == NULL) {
+        return;
+    }
+
+    (void)lv_async_call(simple_ui_refresh_trailing_controls_async, NULL);
 }
 
 /* Password visibility and saved-network hint state. */
@@ -442,7 +526,8 @@ void simple_ui_create(lv_obj_t *parent, simple_ui_connect_cb_t connect_cb)
                         password_textarea_size_changed_cb,
                         LV_EVENT_SIZE_CHANGED, NULL);
     align_wifi_trailing_icon(password_eye, password_textarea,
-                             WIFI_PASSWORD_EYE_RIGHT_INSET, 0);
+                             WIFI_PASSWORD_EYE_RIGHT_INSET, 0,
+                             "initial create password");
     lv_obj_move_foreground(password_eye);
     lv_obj_add_event_cb(password_eye, password_eye_event_cb, LV_EVENT_CLICKED, NULL);
 
@@ -472,7 +557,8 @@ void simple_ui_create(lv_obj_t *parent, simple_ui_connect_cb_t connect_cb)
                         LV_EVENT_SIZE_CHANGED, NULL);
     align_wifi_trailing_icon(connection_spinner, ssid_textarea,
                              WIFI_CONNECTION_SPINNER_RIGHT_INSET,
-                             WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET);
+                             WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET,
+                             "initial create spinner");
     lv_obj_move_foreground(connection_spinner);
     lv_obj_set_hidden(connection_spinner, true);
 
@@ -587,10 +673,44 @@ void simple_ui_set_wifi_status(const char *message, simple_ui_wifi_status_t stat
 
     lv_obj_set_style_text_color(connection_status_label, color, LV_PART_MAIN);
 
-    /* lv_spinner owns its 1000 ms / 180-degree animation. Only its
-     * visibility follows the Wi-Fi manager state. */
+    /*
+     * lv_spinner owns its 1000 ms / 180-degree animation. Only its
+     * visibility follows the Wi-Fi manager state.
+     *
+     * Resolve and align it AFTER revealing it: LVGL deliberately skips
+     * hidden objects during layout_update_core(), so an earlier alignment
+     * while hidden can only see stale/zero geometry instead of 18x18.
+     */
     const bool busy = (status == SIMPLE_UI_WIFI_BUSY);
-    lv_obj_set_hidden(connection_spinner, !busy);
+    if (busy) {
+        const bool was_hidden = lv_obj_is_hidden(connection_spinner);
+        lv_obj_set_hidden(connection_spinner, false);
+
+        lv_obj_t *wifi_page = lv_obj_get_parent(connection_spinner);
+        bool ancestors_visible = true;
+        for (lv_obj_t *ancestor = wifi_page;
+             ancestor != NULL;
+             ancestor = lv_obj_get_parent(ancestor)) {
+            if (lv_obj_is_hidden(ancestor)) {
+                ancestors_visible = false;
+                break;
+            }
+        }
+
+        ESP_LOGI(TAG, "spinner show: was_hidden=%d ancestors_visible=%d",
+                 (int)was_hidden, (int)ancestors_visible);
+
+        if (ancestors_visible) {
+            lv_obj_update_layout(wifi_page);
+            align_wifi_trailing_icon(
+                connection_spinner, ssid_textarea,
+                WIFI_CONNECTION_SPINNER_RIGHT_INSET,
+                WIFI_CONNECTION_SPINNER_VERTICAL_OFFSET,
+                "spinner-show after layout");
+        }
+    } else {
+        lv_obj_set_hidden(connection_spinner, true);
+    }
 }
 
 void simple_ui_hide_keyboard(void)
