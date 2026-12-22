@@ -32,6 +32,8 @@
 #include "esp_attr.h"
 #include "esp_timer.h"
 #include "lvgl_master.h"
+#include "screens/dashboard_screen.h"
+#include "screens/firmware_screen.h"
 #include "widgets/top_panel/top_panel_config.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -71,6 +73,8 @@ typedef enum {
     COMMAND_OPERATION_CHECK = 0,
     COMMAND_OPERATION_DATA,
     COMMAND_OPERATION_NAVIGATE,
+    COMMAND_OPERATION_LEARN_MORE,
+    COMMAND_OPERATION_RESTART_POPUP,
     COMMAND_OPERATION_SET_THEME,
     COMMAND_OPERATION_SET_LANGUAGE,
 } command_operation_t;
@@ -90,6 +94,8 @@ typedef struct {
     uint16_t display_width;
     uint16_t display_height;
     bool navigation_succeeded;
+    bool learn_more_succeeded;
+    bool restart_popup_succeeded;
     uint8_t active_page;
     bool ui_setting_succeeded;
     bool ui_setting_persisted;
@@ -197,6 +203,10 @@ static void print_help(void)
     console_printf("  disp check                Display/LVGL status (Core 1)\n");
     console_printf("  ui page <name>            Switch page on Core 1 (home, weather, charging, main-battery, discharging, mcu-battery, file-lists, logged-users, firmware, terminal)\n");
     console_printf("  ui page status            Report the active LVGL page on Core 1\n");
+    console_printf("  ui learn-more open        Open the dashboard Learn more popup on Core 1\n");
+    console_printf("  ui learn-more close       Close the dashboard Learn more popup on Core 1\n");
+    console_printf("  ui restart-popup open     Open the Firmware restart dialog on Core 1 (does not reboot)\n");
+    console_printf("  ui restart-popup close    Close the Firmware restart dialog on Core 1\n");
     console_printf("  ui log test               Generate INFO/WARN/ERROR records for the LVGL Terminal page\n");
     console_printf("  ui theme LIGHT|DARK      Change the UI theme on Core 1\n");
     console_printf("  ui language ENGLISH|INDONESIAN  Change UI language on Core 1\n");
@@ -929,6 +939,60 @@ static void execute_ui_page(const char *name)
     }
 }
 
+static void execute_ui_learn_more(const char *action)
+{
+    bool visible;
+    if (action != NULL && strcasecmp(action, "open") == 0) {
+        visible = true;
+    } else if (action != NULL && strcasecmp(action, "close") == 0) {
+        visible = false;
+    } else {
+        console_printf("Use ui learn-more open or ui learn-more close.\n");
+        return;
+    }
+
+    core1_command_response_t response = {0};
+    const esp_err_t error = request_core1(
+        COMMAND_DEVICE_DISPLAY, COMMAND_OPERATION_LEARN_MORE,
+        visible ? 1U : 0U, &response);
+    if (error != ESP_OK) {
+        console_printf("Learn more popup request failed: %s\n",
+                       esp_err_to_name(error));
+        return;
+    }
+
+    console_printf("Learn more popup %s: %s.\n",
+                   visible ? "open" : "close",
+                   response.learn_more_succeeded ? "completed" : "not completed");
+}
+
+static void execute_ui_restart_popup(const char *action)
+{
+    bool visible;
+    if (action != NULL && strcasecmp(action, "open") == 0) {
+        visible = true;
+    } else if (action != NULL && strcasecmp(action, "close") == 0) {
+        visible = false;
+    } else {
+        console_printf("Use ui restart-popup open or ui restart-popup close.\n");
+        return;
+    }
+
+    core1_command_response_t response = {0};
+    const esp_err_t error = request_core1(
+        COMMAND_DEVICE_DISPLAY, COMMAND_OPERATION_RESTART_POPUP,
+        visible ? 1U : 0U, &response);
+    if (error != ESP_OK) {
+        console_printf("Firmware restart popup request failed: %s\n",
+                       esp_err_to_name(error));
+        return;
+    }
+
+    console_printf("Firmware restart popup %s: %s.\n",
+                   visible ? "open" : "close",
+                   response.restart_popup_succeeded ? "completed" : "not completed");
+}
+
 static void execute_ui_log_test(void)
 {
     ESP_LOGI("ui_terminal_test", "INFO sample: LVGL terminal log capture is working");
@@ -1266,6 +1330,10 @@ static void process_command(char *line)
     if (strcasecmp(tokens[0], "ui") == 0) {
         if (token_count == 3 && strcasecmp(tokens[1], "page") == 0) {
             execute_ui_page(tokens[2]);
+        } else if (token_count == 3 && strcasecmp(tokens[1], "learn-more") == 0) {
+            execute_ui_learn_more(tokens[2]);
+        } else if (token_count == 3 && strcasecmp(tokens[1], "restart-popup") == 0) {
+            execute_ui_restart_popup(tokens[2]);
         } else if (token_count == 3 && strcasecmp(tokens[1], "theme") == 0) {
             execute_ui_theme(tokens[2]);
         } else if (token_count == 3 &&
@@ -1277,7 +1345,7 @@ static void process_command(char *line)
                    strcasecmp(tokens[2], "test") == 0) {
             execute_ui_log_test();
         } else {
-            console_printf("Usage: ui page NAME (including firmware), ui page status, ui log test, ui theme LIGHT or DARK, ui language ENGLISH or INDONESIAN\n");
+            console_printf("Usage: ui page NAME|status, ui learn-more open|close, ui restart-popup open|close, ui log test, ui theme LIGHT|DARK, ui language ENGLISH|INDONESIAN\n");
         }
         return;
     }
@@ -1730,6 +1798,18 @@ void terminal_command_core1_poll(bool display_ready,
             response.active_page = (uint8_t)lvgl_master_get_active_page();
             response.navigation_succeeded =
                 response.active_page == request.argument;
+        }
+    } else if (request.operation == COMMAND_OPERATION_LEARN_MORE &&
+               request.device == COMMAND_DEVICE_DISPLAY) {
+        if (display_ready && request.argument <= 1U) {
+            response.learn_more_succeeded =
+                dashboard_screen_set_learn_more_popup(request.argument != 0U);
+        }
+    } else if (request.operation == COMMAND_OPERATION_RESTART_POPUP &&
+               request.device == COMMAND_DEVICE_DISPLAY) {
+        if (display_ready && request.argument <= 1U) {
+            response.restart_popup_succeeded =
+                firmware_screen_set_restart_popup(request.argument != 0U);
         }
     }
 

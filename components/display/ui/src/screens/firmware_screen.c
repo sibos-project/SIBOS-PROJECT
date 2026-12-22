@@ -12,6 +12,7 @@
 #include "esp_app_desc.h"
 #include "esp_ota_ops.h"
 #include "esp_log.h"
+#include "esp_system.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -72,6 +73,12 @@ static lv_obj_t *s_eye_button;
 static lv_obj_t *s_spinner;
 static lv_obj_t *s_modal_status_label;
 
+static lv_obj_t *s_restart_overlay;
+static lv_obj_t *s_restart_action_button;
+static lv_obj_t *s_restart_close_button;
+static lv_obj_t *s_restart_status_label;
+static lv_timer_t *s_restart_timer;
+
 static lv_timer_t *s_verify_timer;
 
 static bool s_ota_snapshot_valid;
@@ -80,6 +87,7 @@ static unsigned s_last_ota_percent;
 static esp_err_t s_last_ota_error;
 
 static bool s_active;
+static bool s_restart_in_progress;
 static bool s_touch_locked;
 static bool s_pin_available;
 static bool s_verify_pending;
@@ -107,6 +115,8 @@ static void firmware_screen_update_modal_controls(void);
 static void firmware_screen_refresh_pin_availability(void);
 static void firmware_screen_close_install_popup(void);
 static void firmware_screen_open_install_popup(void);
+static bool firmware_screen_open_restart_popup(void);
+static void firmware_screen_close_restart_popup(void);
 
 static void firmware_screen_set_modal_status(const char *english,
                                               lv_color_t color)
@@ -408,6 +418,284 @@ static lv_obj_t *firmware_screen_create_dialog_button(
     if (callback != NULL) {
         lv_obj_add_event_cb(button, callback, LV_EVENT_CLICKED, NULL);
     }
+    return button;
+}
+
+static bool firmware_screen_restart_is_blocked(void)
+{
+    return !s_active || s_touch_locked || s_verify_pending ||
+           s_handshake_scan_active || s_handshake_claimed ||
+           s_install_overlay != NULL || s_restart_in_progress;
+}
+
+static void firmware_screen_close_restart_popup(void)
+{
+    if (s_restart_in_progress) return;
+
+    firmware_screen_close_overlay_object(&s_restart_overlay);
+    s_restart_action_button = NULL;
+    s_restart_close_button = NULL;
+    s_restart_status_label = NULL;
+}
+
+static void firmware_screen_restart_close_event_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
+        firmware_screen_close_restart_popup();
+    }
+}
+
+static void firmware_screen_restart_overlay_event_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) == LV_EVENT_CLICKED &&
+        lv_event_get_target(event) == s_restart_overlay) {
+        firmware_screen_close_restart_popup();
+    }
+}
+
+static void firmware_screen_restart_timer_cb(lv_timer_t *timer)
+{
+    (void)timer; /* LVGL automatically deletes this one-shot timer after callback. */
+    s_restart_timer = NULL;
+
+    ESP_LOGW(TAG, "Restart requested from the local Firmware screen");
+    esp_restart();
+}
+
+static void firmware_screen_restart_confirm_event_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) != LV_EVENT_CLICKED ||
+        s_restart_in_progress) {
+        return;
+    }
+
+    if (firmware_screen_restart_is_blocked()) {
+        if (s_restart_status_label != NULL) {
+            lv_label_set_text(
+                s_restart_status_label,
+                ui_language_translate_text(
+                    "Restart is unavailable while an OTA operation is active."));
+            lv_obj_set_style_text_color(s_restart_status_label,
+                                        lv_color_hex(UI_COLOR_ORANGE),
+                                        LV_PART_MAIN);
+        }
+        return;
+    }
+
+    s_restart_in_progress = true;
+    if (s_restart_action_button != NULL) {
+        lv_obj_add_state(s_restart_action_button, LV_STATE_DISABLED);
+    }
+    if (s_restart_close_button != NULL) {
+        lv_obj_add_state(s_restart_close_button, LV_STATE_DISABLED);
+    }
+    if (s_restart_status_label != NULL) {
+        lv_label_set_text(
+            s_restart_status_label,
+            ui_language_translate_text(
+                "Restarting now. Keep the device powered on."));
+        lv_obj_set_style_text_color(s_restart_status_label,
+                                    lv_color_hex(UI_COLOR_ORANGE),
+                                    LV_PART_MAIN);
+    }
+
+    /* Let LVGL render the status normally before the one-shot reboot timer fires. */
+    s_restart_timer = lv_timer_create(firmware_screen_restart_timer_cb,
+                                      650U, NULL);
+    if (s_restart_timer == NULL) {
+        s_restart_in_progress = false;
+        if (s_restart_action_button != NULL) {
+            lv_obj_clear_state(s_restart_action_button, LV_STATE_DISABLED);
+        }
+        if (s_restart_close_button != NULL) {
+            lv_obj_clear_state(s_restart_close_button, LV_STATE_DISABLED);
+        }
+        if (s_restart_status_label != NULL) {
+            lv_label_set_text(
+                s_restart_status_label,
+                ui_language_translate_text(
+                    "Could not schedule the restart. Close and try again."));
+            lv_obj_set_style_text_color(s_restart_status_label,
+                                        lv_color_hex(UI_COLOR_RED),
+                                        LV_PART_MAIN);
+        }
+        return;
+    }
+    lv_timer_set_repeat_count(s_restart_timer, 1);
+}
+
+static bool firmware_screen_open_restart_popup(void)
+{
+    if (s_restart_overlay != NULL) return true;
+    if (firmware_screen_restart_is_blocked()) return false;
+
+    lv_display_t *display = lv_display_get_default();
+    if (display == NULL) return false;
+
+    lv_obj_t *top = lv_display_get_layer_top(display);
+    if (top == NULL) return false;
+
+    s_restart_overlay = lv_obj_create(top);
+    if (s_restart_overlay == NULL) return false;
+    lv_obj_set_size(s_restart_overlay,
+                    lv_display_get_horizontal_resolution(display),
+                    lv_display_get_vertical_resolution(display));
+    lv_obj_set_pos(s_restart_overlay, 0, 0);
+    lv_obj_set_style_bg_color(s_restart_overlay, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(s_restart_overlay, LV_OPA_60, LV_PART_MAIN);
+    lv_obj_set_style_radius(s_restart_overlay, 0, LV_PART_MAIN);
+    lv_obj_set_style_border_width(s_restart_overlay, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(s_restart_overlay, 0, LV_PART_MAIN);
+    lv_obj_set_scrollable(s_restart_overlay, false);
+    lv_obj_add_event_cb(s_restart_overlay,
+                        firmware_screen_restart_overlay_event_cb,
+                        LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *dialog = lv_obj_create(s_restart_overlay);
+    if (dialog == NULL) {
+        firmware_screen_close_restart_popup();
+        return false;
+    }
+    lv_obj_set_size(dialog, 300, 210);
+    lv_obj_center(dialog);
+    lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL),
+                               LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_color(dialog, lv_color_hex(UI_COLOR_ORANGE),
+                                   LV_PART_MAIN);
+    lv_obj_set_style_border_width(dialog, 1, LV_PART_MAIN);
+    lv_obj_set_style_radius(dialog, 9, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(dialog, 8, LV_PART_MAIN);
+    lv_obj_set_scrollable(dialog, false);
+
+    lv_obj_t *title = lv_label_create(dialog);
+    lv_label_set_text(title,
+                      ui_language_translate_text("Restart device?"));
+    lv_obj_set_width(title, 180);
+    lv_obj_set_style_text_font(title, UI_FONT_SEMIBOLD(14), LV_PART_MAIN);
+    lv_obj_set_style_text_color(title, ui_theme_get_color(UI_THEME_COLOR_TEXT),
+                                LV_PART_MAIN);
+    lv_obj_align(title, LV_ALIGN_TOP_LEFT, 0, 1);
+    lv_obj_set_clickable(title, false);
+
+    char close_text[24];
+    (void)snprintf(close_text, sizeof(close_text), "%s %s",
+                   LV_SYMBOL_CLOSE,
+                   ui_language_translate_text("CLOSE"));
+    s_restart_close_button = firmware_screen_create_dialog_button(
+        dialog, close_text, firmware_screen_restart_close_event_cb,
+        UI_COLOR_RED);
+    if (s_restart_close_button != NULL) {
+        lv_obj_set_size(s_restart_close_button, 76, 22);
+        lv_obj_align(s_restart_close_button, LV_ALIGN_TOP_RIGHT, -1, 0);
+    }
+
+    lv_obj_t *divider = lv_obj_create(dialog);
+    if (divider != NULL) {
+        lv_obj_set_size(divider, lv_pct(100), 1);
+        lv_obj_set_style_bg_color(divider,
+                                  ui_theme_get_color(UI_THEME_COLOR_BORDER),
+                                  LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_border_width(divider, 0, LV_PART_MAIN);
+        lv_obj_set_style_pad_all(divider, 0, LV_PART_MAIN);
+        lv_obj_align(divider, LV_ALIGN_TOP_LEFT, 0, 28);
+        lv_obj_set_clickable(divider, false);
+    }
+
+    s_restart_action_button = ui_button_create_cancelable(dialog);
+    if (s_restart_action_button != NULL) {
+        lv_obj_set_size(s_restart_action_button, 220, 46);
+        lv_obj_align(s_restart_action_button, LV_ALIGN_TOP_MID, 0, 52);
+        lv_obj_set_style_bg_color(s_restart_action_button,
+                                  lv_color_hex(UI_COLOR_ORANGE), LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(s_restart_action_button, LV_OPA_COVER,
+                                LV_PART_MAIN);
+        lv_obj_set_style_border_color(s_restart_action_button,
+                                      lv_color_hex(UI_COLOR_ORANGE), LV_PART_MAIN);
+        lv_obj_set_style_border_width(s_restart_action_button, 1, LV_PART_MAIN);
+        lv_obj_set_style_radius(s_restart_action_button, 7, LV_PART_MAIN);
+        lv_obj_set_style_pad_all(s_restart_action_button, 3, LV_PART_MAIN);
+        lv_obj_set_style_shadow_width(s_restart_action_button, 0, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(s_restart_action_button,
+                                  lv_color_hex(0xF59E0B),
+                                  LV_PART_MAIN | LV_STATE_PRESSED);
+        lv_obj_add_event_cb(s_restart_action_button,
+                            firmware_screen_restart_confirm_event_cb,
+                            LV_EVENT_CLICKED, NULL);
+
+        lv_obj_t *action_label = lv_label_create(s_restart_action_button);
+        lv_label_set_text_fmt(action_label, "%s %s", LV_SYMBOL_POWER,
+                              ui_language_translate_text("  RESTART NOW"));
+        lv_obj_set_style_text_font(action_label, UI_FONT_BOLD(12), LV_PART_MAIN);
+        lv_obj_set_style_text_color(action_label, lv_color_hex(0x172435),
+                                    LV_PART_MAIN);
+        lv_obj_center(action_label);
+        lv_obj_set_clickable(action_label, false);
+    }
+
+    s_restart_status_label = lv_label_create(dialog);
+    if (s_restart_status_label != NULL) {
+        lv_label_set_text(
+            s_restart_status_label,
+            ui_language_translate_text(
+                "Do not restart during a firmware upload. Live measurements will pause and Wi-Fi/web clients will disconnect. Keep stable power connected until the device reconnects."));
+        lv_obj_set_width(s_restart_status_label, 272);
+        lv_obj_set_height(s_restart_status_label, 66);
+        lv_label_set_long_mode(s_restart_status_label, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_font(s_restart_status_label, UI_FONT_REGULAR(8),
+                                   LV_PART_MAIN);
+        lv_obj_set_style_text_color(s_restart_status_label,
+                                    ui_theme_get_color(UI_THEME_COLOR_MUTED),
+                                    LV_PART_MAIN);
+        lv_obj_set_style_text_align(s_restart_status_label,
+                                    LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+        lv_obj_align(s_restart_status_label, LV_ALIGN_TOP_MID, 0, 110);
+        lv_obj_set_clickable(s_restart_status_label, false);
+    }
+
+    return true;
+}
+
+static void firmware_screen_restart_popup_open_event_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
+        if (!firmware_screen_open_restart_popup()) {
+            firmware_screen_set_page_status(
+                "Close the OTA dialog and finish verification before restarting.",
+                lv_color_hex(UI_COLOR_ORANGE));
+        }
+    }
+}
+
+static lv_obj_t *firmware_screen_create_restart_button(lv_obj_t *header)
+{
+    if (header == NULL) return NULL;
+
+    lv_obj_t *button = ui_button_create_cancelable(header);
+    if (button == NULL) return NULL;
+
+    lv_obj_set_size(button, 110, 30);
+    lv_obj_set_style_bg_color(button, lv_color_hex(UI_COLOR_ORANGE), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_color(button, lv_color_hex(UI_COLOR_ORANGE), LV_PART_MAIN);
+    lv_obj_set_style_border_width(button, 1, LV_PART_MAIN);
+    lv_obj_set_style_radius(button, 5, LV_PART_MAIN);
+    lv_obj_set_style_pad_hor(button, 5, LV_PART_MAIN);
+    lv_obj_set_style_pad_ver(button, 1, LV_PART_MAIN);
+    lv_obj_set_style_pad_column(button, 4, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
+    lv_obj_add_event_cb(button, firmware_screen_restart_popup_open_event_cb,
+                        LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *label = lv_label_create(button);
+    lv_label_set_text(label, LV_SYMBOL_POWER " Restart/boot");
+    lv_obj_set_style_text_font(label, UI_FONT_SEMIBOLD(10), LV_PART_MAIN);
+    lv_obj_set_style_text_color(label, lv_color_black(), LV_PART_MAIN);
+    lv_obj_center(label);
+    lv_obj_set_clickable(label, false);
+
+    lv_obj_align(button, LV_ALIGN_BOTTOM_RIGHT, -20, -2);
     return button;
 }
 
@@ -916,6 +1204,7 @@ static void firmware_screen_open_install_popup(void)
     lv_obj_set_pos(s_install_overlay, 0, 0);
     lv_obj_set_style_bg_color(s_install_overlay, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_install_overlay, LV_OPA_60, LV_PART_MAIN);
+    lv_obj_set_style_radius(s_install_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_install_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_install_overlay, 0, LV_PART_MAIN);
     lv_obj_add_event_cb(s_install_overlay, firmware_screen_overlay_event_cb,
@@ -1346,6 +1635,12 @@ lv_obj_t *firmware_screen_create(lv_obj_t *parent)
         s_page, "Firmware", "OTA access verification",
         UI_DEVICE_SOURCE_NONE);
     firmware_screen_set_handshake_indicator(UI_DEVICE_STATUS_MUTED);
+    if (s_header_status_dot != NULL) {
+        lv_obj_t *header = lv_obj_get_parent(s_header_status_dot);
+        lv_obj_t *subtitle = header != NULL ? lv_obj_get_child(header, 1) : NULL;
+        if (subtitle != NULL) lv_obj_set_width(subtitle, lv_pct(54));
+        (void)firmware_screen_create_restart_button(header);
+    }
 
     lv_obj_t *metrics = firmware_screen_create_metrics(s_page);
     if (metrics != NULL) {
@@ -1355,6 +1650,12 @@ lv_obj_t *firmware_screen_create(lv_obj_t *parent)
     s_flash_progress_bar = firmware_screen_create_flash_progress(s_page);
 
     s_active = false;
+    s_restart_in_progress = false;
+    s_restart_overlay = NULL;
+    s_restart_action_button = NULL;
+    s_restart_close_button = NULL;
+    s_restart_status_label = NULL;
+    s_restart_timer = NULL;
     s_touch_locked = false;
     s_pin_available = false;
     s_verify_pending = false;
@@ -1402,6 +1703,16 @@ void firmware_screen_set_flash_busy(bool busy)
     lv_obj_set_hidden(s_flash_spinner, !busy);
 }
 
+bool firmware_screen_set_restart_popup(bool visible)
+{
+    if (visible) {
+        return firmware_screen_open_restart_popup();
+    }
+
+    firmware_screen_close_restart_popup();
+    return s_restart_overlay == NULL;
+}
+
 void firmware_screen_set_active(bool active)
 {
     if (s_page == NULL) return;
@@ -1433,6 +1744,7 @@ void firmware_screen_set_active(bool active)
         }
 
         firmware_screen_close_install_popup();
+        firmware_screen_close_restart_popup();
         /* The verification worker owns the PIN buffer while it is running.
          * It clears the credential before publishing its completion flag. */
         if (!s_verify_pending) {

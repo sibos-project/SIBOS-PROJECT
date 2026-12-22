@@ -6,6 +6,7 @@ set(master
 set(screens
     ui_hello.cpp
     dashboard_screen.c
+    dashboard_qr_assets.c
     weather_screen.c
     battery_screen.c
     charging_screen.c

@@ -75,6 +75,9 @@ static w_hour_t s_hours[W_HOUR_CARDS];
 static w_day_t s_days[W_DAY_CARDS];
 static bool s_created;
 
+static void w_day_set_placeholder(w_day_t *card, size_t slot,
+                                  const char *date_text);
+
 static void w_text(lv_obj_t *o, const char *text)
 {
     if (o == NULL) return;
@@ -454,6 +457,56 @@ static void w_day_create(lv_obj_t *parent, size_t n)
             LV_PART_MAIN);
     }
 }
+static void w_day_set_placeholder(w_day_t *card, size_t slot,
+                                  const char *date_text)
+{
+    if (card == NULL || card->root == NULL) return;
+
+    char relative_day[12];
+    if (date_text != NULL && date_text[0] != '\0') {
+        w_text(card->date, date_text);
+    } else {
+        const int day_offset = (int)slot - 7;
+        if (day_offset == 0) {
+            (void)strlcpy(relative_day, "TODAY", sizeof(relative_day));
+        } else {
+            (void)snprintf(relative_day, sizeof(relative_day), "D%+d", day_offset);
+        }
+        w_text(card->date, relative_day);
+    }
+
+    lv_obj_set_hidden(card->root, false);
+    w_text(card->type, "NO DATA");
+    lv_obj_set_style_text_color(card->date,
+        ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+    lv_obj_set_style_text_color(card->type,
+        ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+    lv_obj_set_style_border_color(card->root,
+        ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
+
+    lv_obj_set_width(card->energy_bar, lv_pct(100));
+    lv_obj_set_height(card->energy_bar, 24);
+    lv_obj_set_style_bg_color(card->energy_bar,
+        ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(card->energy_bar, LV_OPA_COVER, LV_PART_MAIN);
+    w_text(card->energy_label, "GROSS ENERGY");
+    w_text(card->energy_value, "-- kWh");
+    lv_obj_set_style_text_color(card->energy_label,
+        ui_theme_get_color(UI_THEME_COLOR_TEXT), LV_PART_MAIN);
+    lv_obj_set_style_text_color(card->energy_value,
+        ui_theme_get_color(UI_THEME_COLOR_TEXT), LV_PART_MAIN);
+
+    for (size_t metric = 0U; metric < W_DAY_METRICS; ++metric) {
+        w_text(card->metric_values[metric], "--");
+        lv_obj_set_style_text_color(card->metric_labels[metric],
+            ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+        lv_obj_set_style_text_color(card->metric_values[metric],
+            ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(card->metric_rules[metric],
+            ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
+    }
+}
+
 static int32_t w_chart_normalize(float value, float minimum, float maximum)
 {
     if (!isfinite(value)) return LV_CHART_POINT_NONE;
@@ -995,6 +1048,9 @@ lv_obj_t *weather_screen_create(lv_obj_t *parent)
     lv_obj_t *days = w_strip(page, 183);
     for (size_t i=0; i<W_DAY_CARDS; ++i) {
         w_day_create(days, i);
+        /* Render the complete outlook immediately, before the first API
+         * response can arrive; later data replaces these placeholder values. */
+        w_day_set_placeholder(&s_days[i], i, NULL);
         if ((i & 3U) == 3U) vTaskDelay(1);
     }
     lv_obj_t *note = w_label(page, "Past days are archived forecasts, not observed measurements. PV is an estimate, not measured battery energy.", UI_FONT_REGULAR(8), UI_COLOR_BACKGROUND_MUTED);
@@ -1245,11 +1301,22 @@ void weather_screen_set_data(const telemetry_weather_snapshot_t *d)
         w_day_t *c = &s_days[i];
         const size_t daily_index = daily_card_start + i;
         if (daily_index >= daily_card_end || !d->daily[daily_index].valid) {
-            lv_obj_set_hidden(c->root, true);
+            const char *placeholder_date = NULL;
+            if (daily_index < d->daily_count &&
+                strlen(d->daily[daily_index].date) >= 10U) {
+                placeholder_date = d->daily[daily_index].date + 5;
+            }
+            w_day_set_placeholder(c, i, placeholder_date);
             continue;
         }
         lv_obj_set_hidden(c->root, false);
         const telemetry_weather_day_t *day = &d->daily[daily_index];
+        lv_obj_set_style_text_color(c->date,
+            ui_theme_get_color(UI_THEME_COLOR_TEXT), LV_PART_MAIN);
+        lv_obj_set_style_text_color(c->energy_label, lv_color_white(),
+                                    LV_PART_MAIN);
+        lv_obj_set_style_text_color(c->energy_value, lv_color_white(),
+                                    LV_PART_MAIN);
         const bool is_today = d->current_valid &&
                               strncmp(day->date, d->current.time, 10) == 0;
         const bool is_history = d->current_valid

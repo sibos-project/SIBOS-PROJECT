@@ -108,6 +108,7 @@ static void file_manager_close_unlock_popup(void);
 static void file_manager_close_preview(void);
 static void file_manager_unlock_release_worker_task(void);
 static void file_manager_scroll_to_browser(void);
+static void file_manager_page_click_event_cb(lv_event_t *event);
 
 static void file_manager_set_status(const char *text, uint32_t color)
 {
@@ -133,6 +134,18 @@ static void file_manager_scroll_to_browser(void)
      * the top while the entries list uses the remaining viewport. */
     lv_obj_update_layout(s_page);
     lv_obj_scroll_to_view(s_browser_area, LV_ANIM_ON);
+}
+
+static void file_manager_page_click_event_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) != LV_EVENT_CLICKED ||
+        s_page == NULL || s_browser_scroll_locked) {
+        return;
+    }
+
+    /* A tap anywhere in the File Manager page settles the two-position page
+     * on the browser snap point using the same fixed LVGL scroll animation. */
+    file_manager_scroll_to_browser();
 }
 
 static void file_manager_page_scroll_end_event_cb(lv_event_t *event)
@@ -202,6 +215,8 @@ static lv_obj_t *file_manager_create_button(lv_obj_t *parent,
     lv_obj_t *button = ui_button_create_cancelable(parent);
     if (button == NULL) return NULL;
 
+    lv_obj_set_event_bubble(button, true);
+
     if (semantic_color != 0U) {
         ui_button_set_semantic_color(button, semantic_color);
     } else {
@@ -258,6 +273,7 @@ static void file_manager_render_entries(void)
         lv_obj_set_style_pad_all(parent_row, 0, LV_PART_MAIN);
         lv_obj_set_scrollable(parent_row, false);
         lv_obj_set_clickable(parent_row, true);
+        lv_obj_set_event_bubble(parent_row, true);
         lv_obj_set_scroll_chain_ver(parent_row, true);
         lv_obj_add_event_cb(parent_row, file_manager_up_event_cb,
                             LV_EVENT_CLICKED, NULL);
@@ -329,6 +345,7 @@ static void file_manager_render_entries(void)
         lv_obj_set_style_pad_all(row, 0, LV_PART_MAIN);
         lv_obj_set_scrollable(row, false);
         lv_obj_set_clickable(row, true);
+        lv_obj_set_event_bubble(row, true);
         lv_obj_set_scroll_chain_ver(row, true);
         lv_obj_add_event_cb(row, file_manager_entry_event_cb,
                             LV_EVENT_CLICKED, (void *)(intptr_t)index);
@@ -449,13 +466,15 @@ static void file_manager_show_preview(const char *title,
     lv_obj_set_pos(s_preview_overlay, 0, 0);
     lv_obj_set_style_bg_color(s_preview_overlay, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_preview_overlay, LV_OPA_60, LV_PART_MAIN);
+    lv_obj_set_style_radius(s_preview_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_preview_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_preview_overlay, 0, LV_PART_MAIN);
     lv_obj_add_event_cb(s_preview_overlay, file_manager_overlay_event_cb,
                         LV_EVENT_CLICKED, NULL);
 
     lv_obj_t *dialog = lv_obj_create(s_preview_overlay);
-    lv_obj_set_size(dialog, 286, 188);
+    /* Extra height gives the preview area and bottom action a balanced gap. */
+    lv_obj_set_size(dialog, 286, 198);
     lv_obj_center(dialog);
     lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL),
                                LV_PART_MAIN);
@@ -500,7 +519,7 @@ static void file_manager_show_preview(const char *title,
                                 LV_PART_MAIN);
 
     lv_obj_t *close = file_manager_create_button(
-        dialog, "CLOSE", file_manager_preview_close_event_cb, NULL, UI_COLOR_RED);
+        dialog, LV_SYMBOL_CLOSE " CLOSE", file_manager_preview_close_event_cb, NULL, UI_COLOR_RED);
     lv_obj_set_size(close, 76, 22);
     lv_obj_align(close, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
 }
@@ -1164,6 +1183,7 @@ static void file_manager_open_unlock_popup(void)
     lv_obj_set_pos(s_unlock_overlay, 0, 0);
     lv_obj_set_style_bg_color(s_unlock_overlay, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_unlock_overlay, LV_OPA_60, LV_PART_MAIN);
+    lv_obj_set_style_radius(s_unlock_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_unlock_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_unlock_overlay, 0, LV_PART_MAIN);
     lv_obj_add_event_cb(s_unlock_overlay, file_manager_overlay_event_cb,
@@ -1381,6 +1401,8 @@ lv_obj_t *file_manager_screen_create(lv_obj_t *parent)
     lv_obj_set_scroll_snap_y(s_page, LV_SCROLL_SNAP_START);
     lv_obj_set_scroll_one(s_page, true);
     lv_obj_set_style_pad_top(s_page, 7, LV_PART_MAIN); /* Preserve current snap spacing. */
+    lv_obj_add_event_cb(s_page, file_manager_page_click_event_cb,
+                        LV_EVENT_CLICKED, NULL);
     lv_obj_add_event_cb(s_page, file_manager_page_scroll_end_event_cb,
                         LV_EVENT_SCROLL_END, NULL);
 
@@ -1389,6 +1411,15 @@ lv_obj_t *file_manager_screen_create(lv_obj_t *parent)
         "Browse available External SD Card, Internal Flash Drive, and NVS Flash storages",
         UI_DEVICE_SOURCE_SD_CARD);
     lv_obj_set_snappable(header, true);
+    lv_obj_t *header_container = lv_obj_get_child(s_page, 0);
+    if (header_container != NULL) {
+        lv_obj_set_snappable(header_container, true);
+        lv_obj_set_event_bubble(header_container, true);
+        const uint32_t child_count = lv_obj_get_child_count(header_container);
+        for (uint32_t index = 0U; index < child_count; ++index) {
+            lv_obj_set_event_bubble(lv_obj_get_child(header_container, index), true);
+        }
+    }
 
     s_browser_area = lv_obj_create(s_page);
     lv_obj_set_size(s_browser_area, lv_pct(100), lv_pct(100));
@@ -1400,6 +1431,8 @@ lv_obj_t *file_manager_screen_create(lv_obj_t *parent)
     lv_obj_set_flex_align(s_browser_area, LV_FLEX_ALIGN_START,
                           LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_scrollable(s_browser_area, false);
+    lv_obj_set_clickable(s_browser_area, true);
+    lv_obj_set_event_bubble(s_browser_area, true);
     lv_obj_set_snappable(s_browser_area, true);
     /* NVS is always available; the Owner lock protects its contents. */
     ui_page_set_device_status(UI_DEVICE_SOURCE_NVS_FLASH,
@@ -1421,6 +1454,8 @@ lv_obj_t *file_manager_screen_create(lv_obj_t *parent)
     lv_obj_set_flex_align(source_bar, LV_FLEX_ALIGN_SPACE_BETWEEN,
                           LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_scrollable(source_bar, false);
+    lv_obj_set_clickable(source_bar, true);
+    lv_obj_set_event_bubble(source_bar, true);
 
     s_sd_tab = file_manager_create_button(
         source_bar, LV_SYMBOL_SD_CARD " SD",
@@ -1443,6 +1478,8 @@ lv_obj_t *file_manager_screen_create(lv_obj_t *parent)
     lv_obj_set_style_border_width(location_bar, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(location_bar, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(location_bar, false);
+    lv_obj_set_clickable(location_bar, true);
+    lv_obj_set_event_bubble(location_bar, true);
 
     s_breadcrumb_label = lv_label_create(location_bar);
     ui_language_mark_dynamic_label(s_breadcrumb_label);
@@ -1491,6 +1528,8 @@ lv_obj_t *file_manager_screen_create(lv_obj_t *parent)
     lv_obj_set_style_pad_top(s_entries_container, 3, LV_PART_SCROLLBAR);
     lv_obj_set_style_pad_bottom(s_entries_container, 3, LV_PART_SCROLLBAR);
     lv_obj_set_scrollable(s_entries_container, true);
+    lv_obj_set_clickable(s_entries_container, true);
+    lv_obj_set_event_bubble(s_entries_container, true);
     lv_obj_set_scroll_momentum(s_entries_container, true);
     lv_obj_set_scroll_chain_ver(s_entries_container, true);
 

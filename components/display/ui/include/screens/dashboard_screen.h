@@ -10,6 +10,7 @@ extern "C" {
 #endif
 
 lv_obj_t *dashboard_screen_create(lv_obj_t *parent);
+bool dashboard_screen_set_learn_more_popup(bool visible);
 void dashboard_screen_set_status(const lvgl_master_status_t *status);
 void dashboard_screen_set_system_monitor(const device_data_snapshot_t *snapshot);
 

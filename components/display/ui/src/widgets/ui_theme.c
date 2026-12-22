@@ -7,6 +7,7 @@
 #include "include/lvgl/themes/lv_theme_default.h"
 
 #include "esp_log.h"
+#include "nvs.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -18,6 +19,8 @@
 #define UI_THEME_REFRESH_BATCH_OBJECTS 8U
 #define UI_THEME_REFRESH_BATCH_MS 2U
 #define UI_THEME_REFRESH_TIMER_MS 10U
+#define UI_THEME_NVS_NAMESPACE "ui_prefs"
+#define UI_THEME_NVS_KEY       "theme"
 
 typedef struct {
     lv_obj_t *object;
@@ -48,6 +51,49 @@ static uint32_t s_walk_processed_objects;
 #endif
 
 static ui_theme_mode_t s_mode = UI_THEME_INITIAL_MODE;
+
+static void theme_load_saved_mode(void)
+{
+    nvs_handle_t handle = 0U;
+    esp_err_t error = nvs_open(UI_THEME_NVS_NAMESPACE, NVS_READONLY, &handle);
+    if (error != ESP_OK) {
+        /* No saved preference is normal on first boot; keep the build default. */
+        return;
+    }
+
+    uint8_t stored_mode = (uint8_t)UI_THEME_INITIAL_MODE;
+    error = nvs_get_u8(handle, UI_THEME_NVS_KEY, &stored_mode);
+    nvs_close(handle);
+
+    if (error == ESP_OK) {
+        if (stored_mode <= (uint8_t)UI_THEME_MODE_DARK) {
+            s_mode = (ui_theme_mode_t)stored_mode;
+            ESP_LOGI(TAG, "Loaded saved theme: %s",
+                     s_mode == UI_THEME_MODE_DARK ? "dark" : "light");
+        } else {
+            ESP_LOGW(TAG, "Saved theme value %u is invalid; using build default",
+                     (unsigned)stored_mode);
+        }
+    } else if (error != ESP_ERR_NVS_NOT_FOUND) {
+        ESP_LOGW(TAG, "Could not load saved theme: %s; using build default",
+                 esp_err_to_name(error));
+    }
+}
+
+static void theme_save_mode(ui_theme_mode_t mode)
+{
+    nvs_handle_t handle = 0U;
+    esp_err_t error = nvs_open(UI_THEME_NVS_NAMESPACE, NVS_READWRITE, &handle);
+    if (error == ESP_OK) {
+        error = nvs_set_u8(handle, UI_THEME_NVS_KEY, (uint8_t)mode);
+        if (error == ESP_OK) error = nvs_commit(handle);
+        nvs_close(handle);
+    }
+    if (error != ESP_OK) {
+        ESP_LOGW(TAG, "Could not persist theme preference: %s",
+                 esp_err_to_name(error));
+    }
+}
 
 /*
  * The first palette is the existing dark UI. The second palette is its
@@ -494,6 +540,7 @@ void ui_theme_init(lv_display_t *display)
     theme_walk_cancel();
     s_display = display;
     s_mode = UI_THEME_INITIAL_MODE;
+    theme_load_saved_mode();
     s_theme_generation = 1U;
     s_walk_generation = 0U;
     s_walk_processed_objects = 0U;
@@ -542,6 +589,7 @@ void ui_theme_set_mode(ui_theme_mode_t mode)
 
     if (s_mode == mode) return;
     s_mode = mode;
+    theme_save_mode(mode);
     ++s_theme_generation;
     if (s_theme_generation == 0U) {
         s_theme_generation = 1U;

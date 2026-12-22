@@ -312,6 +312,7 @@ static void open_action_dialog(const logged_user_action_context_t *context)
     lv_obj_set_pos(s_action_overlay, 0, 0);
     lv_obj_set_style_bg_color(s_action_overlay, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_action_overlay, LV_OPA_60, LV_PART_MAIN);
+    lv_obj_set_style_radius(s_action_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_action_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_action_overlay, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(s_action_overlay, false);
@@ -405,6 +406,7 @@ static void open_visitor_nudge_dialog(const logged_user_action_context_t *contex
     lv_obj_set_pos(s_action_overlay, 0, 0);
     lv_obj_set_style_bg_color(s_action_overlay, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_action_overlay, LV_OPA_60, LV_PART_MAIN);
+    lv_obj_set_style_radius(s_action_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_action_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_action_overlay, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(s_action_overlay, false);

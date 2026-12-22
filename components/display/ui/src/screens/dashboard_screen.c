@@ -1,4 +1,5 @@
 #include "screens/dashboard_screen.h"
+#include "screens/dashboard_qr_assets.h"
 #include "widgets/ui_fonts.h"
 #include "widgets/ui_components.h"
 #include "widgets/ui_theme.h"
@@ -36,12 +37,58 @@ static void dashboard_learn_more_close_event_cb(lv_event_t *event)
     }
 }
 
-static void dashboard_learn_more_open_event_cb(lv_event_t *event)
+static lv_obj_t *dashboard_create_qr_card(lv_obj_t *parent,
+                                           const lv_image_dsc_t *logo,
+                                           const char *caption,
+                                           const char *url)
 {
-    if (lv_event_get_code(event) != LV_EVENT_CLICKED ||
-        s_learn_more_overlay != NULL) {
-        return;
+    lv_obj_t *card = lv_obj_create(parent);
+    if (card == NULL) return NULL;
+
+    lv_obj_set_size(card, 132, 150);
+    lv_obj_set_style_bg_opa(card, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(card, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(card, 0, LV_PART_MAIN);
+    lv_obj_set_scrollable(card, false);
+
+    lv_obj_t *logo_image = lv_image_create(card);
+    if (logo_image != NULL) {
+        lv_image_set_src(logo_image, logo);
+        lv_image_set_inner_align(logo_image, LV_IMAGE_ALIGN_CONTAIN);
+        lv_obj_set_size(logo_image, 32, 32);
+        lv_obj_align(logo_image, LV_ALIGN_TOP_MID, 0, 0);
+        lv_obj_set_clickable(logo_image, false);
     }
+
+    lv_obj_t *caption_label = lv_label_create(card);
+    if (caption_label != NULL) {
+        lv_label_set_text(caption_label, caption);
+        lv_obj_set_style_text_font(caption_label, UI_FONT_SEMIBOLD(10), LV_PART_MAIN);
+        lv_obj_set_style_text_color(caption_label,
+                                    ui_theme_get_color(UI_THEME_COLOR_TEXT), LV_PART_MAIN);
+        lv_obj_align(caption_label, LV_ALIGN_TOP_MID, 0, 34);
+        lv_obj_set_clickable(caption_label, false);
+    }
+
+    lv_obj_t *qr = lv_qrcode_create(card);
+    if (qr != NULL) {
+        lv_qrcode_set_size(qr, 90);
+        lv_qrcode_set_dark_color(qr, lv_color_black());
+        lv_qrcode_set_light_color(qr, lv_color_white());
+        lv_qrcode_set_quiet_zone(qr, true);
+        lv_qrcode_set_data(qr, url);
+        lv_obj_align(qr, LV_ALIGN_BOTTOM_MID, 0, 0);
+        lv_obj_set_style_border_width(qr, 1, LV_PART_MAIN);
+        lv_obj_set_style_border_color(qr, ui_theme_get_color(UI_THEME_COLOR_BORDER),
+                                      LV_PART_MAIN);
+    }
+
+    return card;
+}
+
+static void dashboard_learn_more_popup_open(void)
+{
+    if (s_learn_more_overlay != NULL) return;
 
     lv_display_t *display = lv_display_get_default();
     if (display == NULL) return;
@@ -56,6 +103,7 @@ static void dashboard_learn_more_open_event_cb(lv_event_t *event)
     lv_obj_set_pos(s_learn_more_overlay, 0, 0);
     lv_obj_set_style_bg_color(s_learn_more_overlay, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_learn_more_overlay, LV_OPA_60, LV_PART_MAIN);
+    lv_obj_set_style_radius(s_learn_more_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_learn_more_overlay, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_learn_more_overlay, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(s_learn_more_overlay, false);
@@ -65,7 +113,7 @@ static void dashboard_learn_more_open_event_cb(lv_event_t *event)
         dashboard_learn_more_popup_close();
         return;
     }
-    lv_obj_set_size(dialog, 280, 148);
+    lv_obj_set_size(dialog, 300, 208);
     lv_obj_center(dialog);
     lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL),
                                LV_PART_MAIN);
@@ -79,11 +127,35 @@ static void dashboard_learn_more_open_event_cb(lv_event_t *event)
 
     lv_obj_t *title = lv_label_create(dialog);
     lv_label_set_text(title, ui_language_translate_text("Learn more"));
-    lv_obj_set_width(title, 240);
+    lv_obj_set_width(title, 170);
     lv_obj_set_style_text_font(title, UI_FONT_SEMIBOLD(14), LV_PART_MAIN);
     lv_obj_set_style_text_color(title, ui_theme_get_color(UI_THEME_COLOR_TEXT),
                                 LV_PART_MAIN);
-    lv_obj_align(title, LV_ALIGN_TOP_LEFT, 0, 0);
+    lv_obj_align(title, LV_ALIGN_TOP_LEFT, 0, 1);
+
+    lv_obj_t *close_button = ui_button_create_cancelable(dialog);
+    if (close_button != NULL) {
+        lv_obj_set_size(close_button, 76, 22);
+        lv_obj_set_style_bg_color(close_button, lv_color_hex(UI_COLOR_RED), LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(close_button, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_border_color(close_button, lv_color_hex(UI_COLOR_RED), LV_PART_MAIN);
+        lv_obj_set_style_border_width(close_button, 1, LV_PART_MAIN);
+        lv_obj_set_style_radius(close_button, 5, LV_PART_MAIN);
+        lv_obj_set_style_pad_all(close_button, 1, LV_PART_MAIN);
+        lv_obj_add_event_cb(close_button, dashboard_learn_more_close_event_cb,
+                            LV_EVENT_CLICKED, NULL);
+
+        lv_obj_t *close_label = lv_label_create(close_button);
+        if (close_label != NULL) {
+            lv_label_set_text_fmt(close_label, "%s %s", LV_SYMBOL_CLOSE,
+                                  ui_language_translate_text("CLOSE"));
+            lv_obj_set_style_text_font(close_label, UI_FONT_SEMIBOLD(9), LV_PART_MAIN);
+            lv_obj_set_style_text_color(close_label, lv_color_white(), LV_PART_MAIN);
+            lv_obj_center(close_label);
+            lv_obj_set_clickable(close_label, false);
+        }
+        lv_obj_align(close_button, LV_ALIGN_TOP_RIGHT, 0, 0);
+    }
 
     lv_obj_t *divider = lv_obj_create(dialog);
     lv_obj_set_size(divider, lv_pct(100), 1);
@@ -92,35 +164,42 @@ static void dashboard_learn_more_open_event_cb(lv_event_t *event)
     lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(divider, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(divider, 0, LV_PART_MAIN);
-    lv_obj_align(divider, LV_ALIGN_TOP_LEFT, 0, 25);
+    lv_obj_align(divider, LV_ALIGN_TOP_LEFT, 0, 28);
 
-    /* Reserved content area: the information for this window will be added next. */
     lv_obj_t *content = lv_obj_create(dialog);
-    lv_obj_set_size(content, lv_pct(100), 72);
+    lv_obj_set_size(content, lv_pct(100), 158);
     lv_obj_set_style_bg_opa(content, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(content, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(content, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(content, false);
-    lv_obj_align(content, LV_ALIGN_TOP_LEFT, 0, 32);
+    lv_obj_set_flex_flow(content, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(content, LV_FLEX_ALIGN_SPACE_EVENLY,
+                          LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
+    lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 36);
 
-    lv_obj_t *close_button = ui_button_create_cancelable(dialog);
-    lv_obj_set_size(close_button, 76, 22);
-    lv_obj_set_style_bg_color(close_button, lv_color_hex(UI_COLOR_RED), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(close_button, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_border_color(close_button, lv_color_hex(UI_COLOR_RED), LV_PART_MAIN);
-    lv_obj_set_style_border_width(close_button, 1, LV_PART_MAIN);
-    lv_obj_set_style_radius(close_button, 5, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(close_button, 1, LV_PART_MAIN);
-    lv_obj_add_event_cb(close_button, dashboard_learn_more_close_event_cb,
-                        LV_EVENT_CLICKED, NULL);
+    dashboard_create_qr_card(content, &dashboard_qr_github_docs_image,
+                             "Source Code", "https://github.com/sibos-project/SIBOS-PROJECT");
+    dashboard_create_qr_card(content, &dashboard_qr_google_drive_image,
+                             "Sibos Tutor",
+                             "https://drive.google.com/drive/folders/1xbi_bf5T5MdzvMnK6yaZ0C4VAcgF3Afb");
+}
 
-    lv_obj_t *close_label = lv_label_create(close_button);
-    lv_label_set_text(close_label, ui_language_translate_text("CLOSE"));
-    lv_obj_set_style_text_font(close_label, UI_FONT_SEMIBOLD(9), LV_PART_MAIN);
-    lv_obj_set_style_text_color(close_label, lv_color_white(), LV_PART_MAIN);
-    lv_obj_center(close_label);
-    lv_obj_set_clickable(close_label, false);
-    lv_obj_align(close_button, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+static void dashboard_learn_more_open_event_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
+        dashboard_learn_more_popup_open();
+    }
+}
+
+bool dashboard_screen_set_learn_more_popup(bool visible)
+{
+    if (visible) {
+        dashboard_learn_more_popup_open();
+    } else {
+        dashboard_learn_more_popup_close();
+    }
+    return visible ? (s_learn_more_overlay != NULL)
+                   : (s_learn_more_overlay == NULL);
 }
 
 static lv_obj_t *dashboard_create_learn_more_button(lv_obj_t *header)
@@ -149,13 +228,13 @@ static lv_obj_t *dashboard_create_learn_more_button(lv_obj_t *header)
     lv_obj_t *icon = lv_label_create(button);
     lv_label_set_text(icon, "\xEE\xBD\xAB"); /* Material Symbols qr_code, U+EF6B. */
     lv_obj_set_style_text_font(icon, custom_font_get_material_qr_code(), LV_PART_MAIN);
-    lv_obj_set_style_text_color(icon, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(icon, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_clickable(icon, false);
 
     lv_obj_t *label = lv_label_create(button);
     lv_label_set_text(label, ui_language_translate_text("Learn more"));
     lv_obj_set_style_text_font(label, UI_FONT_SEMIBOLD(10), LV_PART_MAIN);
-    lv_obj_set_style_text_color(label, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(label, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_clickable(label, false);
 
     lv_obj_align(button, LV_ALIGN_BOTTOM_RIGHT, -20, -2);

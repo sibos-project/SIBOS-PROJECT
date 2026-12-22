@@ -871,12 +871,22 @@ esp_err_t storage_manager_sd_ensure_directory(const char *relative_path)
         }
 
         if (mkdir(current_path, 0775) != 0) {
-            if (errno != EEXIST) {
+            const int mkdir_errno = errno;
+            if (mkdir_errno != EEXIST) {
+                ESP_LOGE(TAG,
+                         "SD directory creation failed: path='%s' errno=%d (%s)",
+                         current_path, mkdir_errno, strerror(mkdir_errno));
                 error = ESP_FAIL;
                 break;
             }
             struct stat info = {0};
             if (stat(current_path, &info) != 0 || !S_ISDIR(info.st_mode)) {
+                const int stat_errno = errno;
+                ESP_LOGE(TAG,
+                         "SD directory exists but is not accessible as a directory: "
+                         "path='%s' stat_errno=%d (%s) is_dir=%s",
+                         current_path, stat_errno, strerror(stat_errno),
+                         S_ISDIR(info.st_mode) ? "yes" : "no");
                 error = ESP_ERR_INVALID_STATE;
                 break;
             }

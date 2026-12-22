@@ -12,6 +12,9 @@ void firmware_screen_set_active(bool active);
 /* True while a firmware upload/validation/restart is blocking user input. */
 bool firmware_screen_is_touch_locked(void);
 
+/* Diagnostic popup control; opening/closing this dialog never restarts the MCU. */
+bool firmware_screen_set_restart_popup(bool visible);
+
 /* Call from the LVGL owner task when OTA flash progress is available. */
 void firmware_screen_set_flash_progress(unsigned percent);
 

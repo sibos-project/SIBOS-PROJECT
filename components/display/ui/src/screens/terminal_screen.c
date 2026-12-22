@@ -758,6 +758,7 @@ lv_obj_t *terminal_screen_create(lv_obj_t *parent)
     lv_obj_set_flex_align(s_content, LV_FLEX_ALIGN_START,
                           LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_scrollable(s_content, false);
+    lv_obj_set_clickable(s_content, true);
     lv_obj_set_snappable(s_content, true);
     lv_obj_set_event_bubble(s_content, true);
 
@@ -776,6 +777,7 @@ lv_obj_t *terminal_screen_create(lv_obj_t *parent)
     lv_obj_set_flex_align(s_toolbar, LV_FLEX_ALIGN_START,
                           LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_scrollable(s_toolbar, false);
+    lv_obj_set_clickable(s_toolbar, true);
     lv_obj_set_event_bubble(s_toolbar, true);
 
     s_status_label = lv_label_create(s_toolbar);
@@ -804,6 +806,7 @@ lv_obj_t *terminal_screen_create(lv_obj_t *parent)
     lv_obj_set_flex_align(s_log_panel, LV_FLEX_ALIGN_START,
                           LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_scrollable(s_log_panel, false);
+    lv_obj_set_clickable(s_log_panel, true);
     lv_obj_set_event_bubble(s_log_panel, true);
 
     s_log_view = lv_obj_create(s_log_panel);
@@ -842,6 +845,7 @@ lv_obj_t *terminal_screen_create(lv_obj_t *parent)
     lv_obj_set_scrollable(s_log_canvas, false);
     /* Let taps inside virtualized log rows bubble to the page-level
      * CLICKED handler, while scroll gestures remain owned by s_log_view. */
+    lv_obj_set_clickable(s_log_canvas, true);
     lv_obj_set_event_bubble(s_log_canvas, true);
     terminal_screen_create_row_pool();
 
@@ -858,6 +862,7 @@ lv_obj_t *terminal_screen_create(lv_obj_t *parent)
     lv_obj_set_flex_align(filter_bar, LV_FLEX_ALIGN_START,
                           LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_scrollable(filter_bar, false);
+    lv_obj_set_clickable(filter_bar, true);
     lv_obj_set_event_bubble(filter_bar, true);
 
     (void)terminal_screen_create_filter_button(filter_bar,
