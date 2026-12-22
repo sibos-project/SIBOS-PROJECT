@@ -190,7 +190,7 @@ A failed initialization affects only that device. The other devices continue
 initializing and polling normally. An unavailable device is retried every
 3 seconds without restarting the ESP32.
 
-Ready devices are polled every `poll_interval_ms` (default 10000 ms). A failed
+Ready devices are polled every `poll_interval_ms` (default 2000 ms on the physical board). A failed
 read changes that device to `RECOVERING`; subsequent polls continue trying
 its read operation. Three consecutive failed polls trigger deinitialization
 and move it to `UNAVAILABLE`. After its independent 3-second retry interval,

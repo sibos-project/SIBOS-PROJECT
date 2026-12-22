@@ -1,12 +1,23 @@
 # SD telemetry logger
 
 The telemetry logger consumes the immutable `device_data_snapshot_t` published
-by the Core 0 device monitor.
-The device monitor samples at a default interval of 10 seconds and submits
-each completed snapshot to a 24-entry FreeRTOS queue. A lower-priority Core 0
-worker batches up to eight samples and writes them independently, normally
-flushing after a 30-second deadline (whichever comes first: deadline or batch
-capacity).
+by the Core 0 device monitor. On the physical board, Core 0 polls sensors every
+2 seconds and continues publishing every source sample to the live UI. Five
+source samples are combined into one 10-second telemetry record before it is
+submitted to the 24-entry FreeRTOS queue.
+
+Within each 10-second record, valid instantaneous electrical measurements and
+temperatures are arithmetic means of the valid readings. Cumulative energy
+counters, timestamps, lifecycle/error state, and system-resource statistics
+come from the final source sample in the window. Alarm flags are retained if
+any valid source sample asserted them. The telemetry record sequence advances
+once per 10-second aggregate, independently of the higher-rate live UI sample
+sequence.
+
+A lower-priority Core 0 worker batches up to eight 10-second records and writes
+them independently, normally flushing after a 30-second deadline (whichever
+comes first: deadline or batch capacity). Thus the acquisition rate increases
+without requiring an SD write every 2 seconds or every 10 seconds.
 
 When local wall-clock time is valid (DS3231 RTC or synchronized system clock),
 CSV files are appended under `/sdcard/SIBOS/Telemetry/YYYY/MM/DD/`. When the

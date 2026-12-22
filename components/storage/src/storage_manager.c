@@ -161,7 +161,7 @@ esp_err_t storage_manager_init(void)
      * must not bypass the periodic onboard WS2812 blanking task. */
     const esp_err_t rgb_led_error = sd_shared_rgb_led_start();
     if (rgb_led_error == ESP_OK) {
-        ESP_LOGI(TAG, "Periodic shared SD-CS/WS2812 blanking task started");
+        ESP_LOGI(TAG, "Poll-synchronized shared SD-CS/WS2812 blanking task started");
     } else {
         ESP_LOGW(TAG, "Could not start shared SD-CS/RGB-LED task: %s",
                  esp_err_to_name(rgb_led_error));

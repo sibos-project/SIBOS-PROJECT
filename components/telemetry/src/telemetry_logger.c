@@ -14,6 +14,7 @@
 #include "esp_random.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "freertos/idf_additions.h"
 #include "esp_heap_caps.h"
@@ -35,6 +36,9 @@ static const char *TAG = "telemetry_logger";
 
 static QueueHandle_t s_queue;
 static TaskHandle_t s_task;
+static SemaphoreHandle_t s_pause_ack;
+static volatile bool s_pause_requested;
+static esp_err_t s_pause_result;
 /* Keep queue metadata internal, but place its large snapshot storage in PSRAM. */
 static StaticQueue_t s_queue_control;
 static uint8_t *s_queue_storage;
@@ -443,6 +447,18 @@ static void telemetry_writer_task(void *argument)
              TELEMETRY_TASK_STACK_BYTES);
 
     while (true) {
+        if (s_pause_requested) {
+            s_pause_result = close_csv_files();
+            s_csv_directory_prepared = false;
+            if (s_pause_ack != NULL) {
+                (void)xSemaphoreGive(s_pause_ack);
+            }
+            while (s_pause_requested) {
+                (void)ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+            }
+            continue;
+        }
+
         const int64_t history_now_us = esp_timer_get_time();
         if (s_history_cache_enabled &&
             history_now_us - last_history_refresh_us >= 10000000LL) {
@@ -471,7 +487,7 @@ static void telemetry_writer_task(void *argument)
          */
         if (pending_count == 0U) {
             if (xQueueReceive(s_queue, &batch[0],
-                              pdMS_TO_TICKS(1000U)) == pdTRUE) {
+                              pdMS_TO_TICKS(250U)) == pdTRUE) {
                 pending_count = 1U;
                 batch_deadline_us = esp_timer_get_time() +
                     ((int64_t)TELEMETRY_FLUSH_INTERVAL_MS * 1000LL);
@@ -483,7 +499,11 @@ static void telemetry_writer_task(void *argument)
                 const uint32_t remaining_ms =
                     (uint32_t)((remaining_us + 999LL) / 1000LL);
                 TickType_t wait_ticks = pdMS_TO_TICKS(remaining_ms);
+                const TickType_t pause_poll_ticks = pdMS_TO_TICKS(250U);
                 if (wait_ticks == 0U) wait_ticks = 1U;
+                if (pause_poll_ticks > 0U && wait_ticks > pause_poll_ticks) {
+                    wait_ticks = pause_poll_ticks;
+                }
                 if (xQueueReceive(s_queue, &batch[pending_count],
                                   wait_ticks) == pdTRUE) {
                     pending_count++;
@@ -672,6 +692,23 @@ esp_err_t telemetry_logger_start(void)
      * 12 KiB safety margin; the queue and batch snapshots remain in PSRAM.
      * vTaskDeleteWithCaps() below releases this capability-allocated stack.
      */
+    if (s_pause_ack == NULL) {
+        s_pause_ack = xSemaphoreCreateBinary();
+    }
+    if (s_pause_ack == NULL) {
+        vQueueDelete(s_queue);
+        s_queue = NULL;
+        heap_caps_free(s_queue_storage);
+        heap_caps_free(s_batch_snapshots);
+        heap_caps_free(s_batch_buffers);
+        s_queue_storage = NULL;
+        s_batch_snapshots = NULL;
+        s_batch_buffers = NULL;
+        return ESP_ERR_NO_MEM;
+    }
+    s_pause_requested = false;
+    s_pause_result = ESP_OK;
+
     const esp_err_t history_start_error = telemetry_history_start();
     s_history_cache_enabled = history_start_error == ESP_OK;
     if (!s_history_cache_enabled) {
@@ -695,6 +732,8 @@ esp_err_t telemetry_logger_start(void)
         s_queue_storage = NULL;
         s_batch_snapshots = NULL;
         s_batch_buffers = NULL;
+        vSemaphoreDelete(s_pause_ack);
+        s_pause_ack = NULL;
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
@@ -723,6 +762,46 @@ esp_err_t telemetry_logger_submit(const device_data_snapshot_t *snapshot)
 #endif
 }
 
+esp_err_t telemetry_logger_pause(uint32_t timeout_ms)
+{
+#if SIBOS_CFG_STORAGE_TELEMETRY_ENABLE
+    if (s_task == NULL || s_pause_ack == NULL) return ESP_ERR_INVALID_STATE;
+
+    while (xSemaphoreTake(s_pause_ack, 0U) == pdTRUE) {
+        /* Drain a stale acknowledgement before requesting a new pause. */
+    }
+    s_pause_result = ESP_OK;
+    s_pause_requested = true;
+    (void)xTaskNotifyGive(s_task);
+
+    const TickType_t timeout_ticks = pdMS_TO_TICKS(timeout_ms);
+    if (xSemaphoreTake(s_pause_ack, timeout_ticks) != pdTRUE) {
+        s_pause_requested = false;
+        (void)xTaskNotifyGive(s_task);
+        ESP_LOGE(TAG, "Timed out waiting for telemetry writer to close CSV handles");
+        return ESP_ERR_TIMEOUT;
+    }
+    if (s_pause_result != ESP_OK) {
+        ESP_LOGW(TAG, "Telemetry writer paused but a CSV close returned %s",
+                 esp_err_to_name(s_pause_result));
+    }
+    return s_pause_result;
+#else
+    (void)timeout_ms;
+    return ESP_ERR_NOT_SUPPORTED;
+#endif
+}
+
+void telemetry_logger_resume(void)
+{
+#if SIBOS_CFG_STORAGE_TELEMETRY_ENABLE
+    if (s_task == NULL) return;
+    s_csv_directory_prepared = false;
+    s_pause_requested = false;
+    (void)xTaskNotifyGive(s_task);
+#endif
+}
+
 void telemetry_logger_stop(void)
 {
 #if SIBOS_CFG_STORAGE_TELEMETRY_ENABLE
@@ -732,7 +811,12 @@ void telemetry_logger_stop(void)
     }
     telemetry_history_stop();
     s_history_cache_enabled = false;
+    s_pause_requested = false;
     close_csv_files();
+    if (s_pause_ack != NULL) {
+        vSemaphoreDelete(s_pause_ack);
+        s_pause_ack = NULL;
+    }
     if (s_queue != NULL) {
         vQueueDelete(s_queue);
         s_queue = NULL;

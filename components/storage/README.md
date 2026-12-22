@@ -29,12 +29,13 @@ provides append-only text/CSV primitives for the telemetry component.
 - Before SDSPI claims the configured CS pin, the driver resets its GPIO
   configuration and releases the SDK's software reservation. GPIO48 is also
   connected to the onboard WS2812 RGB LED data input on this board.
-- `sd_shared_rgb_led.c` time-shares that pad: once shortly after startup and
-  then every 60 seconds, it takes the shared SD I/O mutex, waits for current
-  filesystem activity to finish, initializes Espressif's `led_strip` RMT backend (10 MHz, GRB/WS2812) and calls `led_strip_clear`
-  while SPI3 is idle, and restores GPIO48 as SD CS output HIGH before releasing
-  the mutex. A failed lock or LED update is skipped rather than interrupting
-  an SD transaction. Keep other GPIO48 users out of this arrangement.
+- `sd_shared_rgb_led.c` time-shares that pad after sensor acquisition: Core 0
+  notifies the LED task when each 2-second poll finishes; the LED task waits
+  1 second, takes the shared SD I/O mutex, initializes Espressif's `led_strip`
+  RMT backend (10 MHz, GRB/WS2812), calls `led_strip_clear` while SPI3 is idle,
+  and restores GPIO48 as SD CS output HIGH before releasing the mutex. A failed
+  lock or LED update is skipped rather than interrupting an SD transaction.
+  Keep other GPIO48 users out of this arrangement.
 - Mount point: `/sdcard`.
 - The card is mounted on demand when the File Manager opens the SD view.
 - Mounting always passes `format_if_mount_failed=false`; the manager never

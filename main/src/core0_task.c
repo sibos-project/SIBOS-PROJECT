@@ -10,6 +10,9 @@
 #include "wifi_manager.h"
 #include "web_server.h"
 #include "project_config.h"
+#if SIBOS_CFG_DEVICES_ENABLE_SD_CARD
+#include "sd_card.h"
+#endif
 #include "boot_splash.h"
 #if SIBOS_CFG_WEB_SERVER_ENABLE
 #include "web_ota.h"
@@ -22,9 +25,178 @@
 #include "freertos/task.h"
 
 #include <time.h>
+#include <string.h>
 
 static const char *TAG = "core0_task";
 #define CORE1_STARTUP_DELAY_MS 2000U
+
+#if SIBOS_CFG_STORAGE_TELEMETRY_ENABLE
+#define CORE0_TELEMETRY_AGGREGATION_INTERVAL_MS 10000U
+_Static_assert((CORE0_TELEMETRY_AGGREGATION_INTERVAL_MS %
+                SIBOS_CFG_DEVICES_POLL_INTERVAL_MS) == 0U,
+               "Telemetry aggregation interval must be a multiple of sensor polling interval");
+#define CORE0_TELEMETRY_SAMPLES_PER_WINDOW \
+    (CORE0_TELEMETRY_AGGREGATION_INTERVAL_MS / SIBOS_CFG_DEVICES_POLL_INTERVAL_MS)
+
+typedef struct {
+    device_data_snapshot_t latest;
+    uint32_t sample_count;
+    int64_t first_sampled_at_us;
+
+    double ina_bus_sum;
+    double ina_shunt_sum;
+    double ina_current_sum;
+    double ina_power_sum;
+    uint32_t ina_count;
+
+    double p004_voltage_sum;
+    double p004_current_sum;
+    double p004_power_sum;
+    double p004_frequency_sum;
+    double p004_factor_sum;
+    uint32_t p004_count;
+    uint32_t p004_latest_energy_wh;
+    bool p004_responded;
+    bool p004_alarm_seen;
+
+    double p017_voltage_sum;
+    double p017_current_sum;
+    double p017_power_sum;
+    uint32_t p017_count;
+    uint32_t p017_latest_energy_wh;
+    bool p017_responded;
+    bool p017_high_alarm_seen;
+    bool p017_low_alarm_seen;
+
+    double rtc_temperature_sum;
+    uint32_t rtc_temperature_count;
+    double mcu_temperature_sum;
+    uint32_t mcu_temperature_count;
+    double ds18b20_temperature_sum;
+    uint32_t ds18b20_temperature_count;
+} core0_telemetry_window_t;
+
+static uint32_t s_telemetry_record_sequence;
+
+static void core0_telemetry_window_add(
+    core0_telemetry_window_t *window,
+    const device_data_snapshot_t *sample)
+{
+    if (window == NULL || sample == NULL) return;
+    if (window->sample_count == 0U) {
+        window->first_sampled_at_us = sample->sampled_at_us;
+    }
+    window->latest = *sample;
+    window->sample_count++;
+
+    if (sample->ina226_valid) {
+        window->ina_bus_sum += sample->ina226.bus_voltage_v;
+        window->ina_shunt_sum += sample->ina226.shunt_voltage_v;
+        window->ina_current_sum += sample->ina226.current_a;
+        window->ina_power_sum += sample->ina226.power_w;
+        window->ina_count++;
+    }
+
+    window->p004_responded |= sample->pzem004t_responding;
+    if (sample->pzem004t_valid) {
+        window->p004_voltage_sum += sample->pzem004t.voltage_v;
+        window->p004_current_sum += sample->pzem004t.current_a;
+        window->p004_power_sum += sample->pzem004t.active_power_w;
+        window->p004_frequency_sum += sample->pzem004t.frequency_hz;
+        window->p004_factor_sum += sample->pzem004t.power_factor;
+        window->p004_latest_energy_wh = sample->pzem004t.energy_wh;
+        window->p004_alarm_seen |= sample->pzem004t.alarm;
+        window->p004_count++;
+    }
+
+    window->p017_responded |= sample->pzem017_responding;
+    if (sample->pzem017_valid) {
+        window->p017_voltage_sum += sample->pzem017.voltage_v;
+        window->p017_current_sum += sample->pzem017.current_a;
+        window->p017_power_sum += sample->pzem017.power_w;
+        window->p017_latest_energy_wh = sample->pzem017.energy_wh;
+        window->p017_high_alarm_seen |= sample->pzem017.high_voltage_alarm;
+        window->p017_low_alarm_seen |= sample->pzem017.low_voltage_alarm;
+        window->p017_count++;
+    }
+
+    if (sample->rtc_temperature_valid) {
+        window->rtc_temperature_sum += sample->rtc_temperature_c;
+        window->rtc_temperature_count++;
+    }
+    if (sample->mcu_temperature_valid) {
+        window->mcu_temperature_sum += sample->mcu_temperature_c;
+        window->mcu_temperature_count++;
+    }
+    if (sample->ds18b20_temperature_valid) {
+        window->ds18b20_temperature_sum += sample->ds18b20_temperature_c;
+        window->ds18b20_temperature_count++;
+    }
+}
+
+static bool core0_telemetry_window_finish(
+    const core0_telemetry_window_t *window,
+    device_data_snapshot_t *aggregated)
+{
+    if (window == NULL || aggregated == NULL || window->sample_count == 0U) {
+        return false;
+    }
+
+    *aggregated = window->latest;
+    aggregated->sequence = ++s_telemetry_record_sequence;
+
+    aggregated->ina226_valid = window->ina_count > 0U;
+    if (aggregated->ina226_valid) {
+        aggregated->ina226.bus_voltage_v = (float)(window->ina_bus_sum / window->ina_count);
+        aggregated->ina226.shunt_voltage_v = (float)(window->ina_shunt_sum / window->ina_count);
+        aggregated->ina226.current_a = (float)(window->ina_current_sum / window->ina_count);
+        aggregated->ina226.power_w = (float)(window->ina_power_sum / window->ina_count);
+    }
+
+    aggregated->pzem004t_valid = window->p004_count > 0U;
+    aggregated->pzem004t_responding = window->p004_responded;
+    if (aggregated->pzem004t_valid) {
+        aggregated->pzem004t.voltage_v = (float)(window->p004_voltage_sum / window->p004_count);
+        aggregated->pzem004t.current_a = (float)(window->p004_current_sum / window->p004_count);
+        aggregated->pzem004t.active_power_w = (float)(window->p004_power_sum / window->p004_count);
+        aggregated->pzem004t.frequency_hz = (float)(window->p004_frequency_sum / window->p004_count);
+        aggregated->pzem004t.power_factor = (float)(window->p004_factor_sum / window->p004_count);
+        aggregated->pzem004t.energy_wh = window->p004_latest_energy_wh;
+        aggregated->pzem004t.alarm = window->p004_alarm_seen;
+    }
+
+    aggregated->pzem017_valid = window->p017_count > 0U;
+    aggregated->pzem017_responding = window->p017_responded;
+    if (aggregated->pzem017_valid) {
+        aggregated->pzem017.voltage_v = (float)(window->p017_voltage_sum / window->p017_count);
+        aggregated->pzem017.current_a = (float)(window->p017_current_sum / window->p017_count);
+        aggregated->pzem017.power_w = (float)(window->p017_power_sum / window->p017_count);
+        aggregated->pzem017.energy_wh = window->p017_latest_energy_wh;
+        aggregated->pzem017.high_voltage_alarm = window->p017_high_alarm_seen;
+        aggregated->pzem017.low_voltage_alarm = window->p017_low_alarm_seen;
+    }
+
+    aggregated->rtc_temperature_valid = window->rtc_temperature_count > 0U;
+    if (aggregated->rtc_temperature_valid) {
+        aggregated->rtc_temperature_c =
+            (float)(window->rtc_temperature_sum / window->rtc_temperature_count);
+    }
+    aggregated->mcu_temperature_valid = window->mcu_temperature_count > 0U;
+    if (aggregated->mcu_temperature_valid) {
+        aggregated->mcu_temperature_c =
+            (float)(window->mcu_temperature_sum / window->mcu_temperature_count);
+    }
+    aggregated->ds18b20_temperature_valid = window->ds18b20_temperature_count > 0U;
+    if (aggregated->ds18b20_temperature_valid) {
+        aggregated->ds18b20_temperature_c =
+            (float)(window->ds18b20_temperature_sum / window->ds18b20_temperature_count);
+    }
+
+    /* Timestamp, lifecycle/error state, cumulative counters and system stats
+     * intentionally remain those of the final source sample in the window. */
+    return true;
+}
+#endif /* SIBOS_CFG_STORAGE_TELEMETRY_ENABLE */
 
 #if (defined(SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_ONLY) && SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_ONLY) || \
     (defined(SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_ONLY) && SIBOS_CFG_WIFI_MANAGER_DIAGNOSTIC_WIFI_WEB_UI_ONLY) || \
@@ -415,23 +587,56 @@ void core0_task(void *arg)
     }
 #endif
 
-    /* Each enabled device retries independently; no sensor gates the others.
-     * The telemetry path receives a copy of each published snapshot; its
-     * lower-priority worker performs all SD-card I/O outside this poll loop. */
+    /* Poll on an absolute 2-second cadence. The live UI still receives each
+     * source snapshot; the SD logger receives a 10-second aggregate of five
+     * polls so its CSV history stays at the slower reporting cadence. */
+    TickType_t last_poll_wake = xTaskGetTickCount();
+    const TickType_t poll_period_ticks = pdMS_TO_TICKS(config.poll_interval_ms);
+#if SIBOS_CFG_STORAGE_TELEMETRY_ENABLE
+    core0_telemetry_window_t telemetry_window = {0};
+#endif
+
     while (true) {
+#if SIBOS_CFG_STORAGE_TELEMETRY_ENABLE
+        if (telemetry_window.sample_count >= CORE0_TELEMETRY_SAMPLES_PER_WINDOW) {
+            device_data_snapshot_t aggregated_snapshot;
+            const uint32_t source_samples = telemetry_window.sample_count;
+            const int64_t span_us = telemetry_window.latest.sampled_at_us -
+                                    telemetry_window.first_sampled_at_us;
+            if (core0_telemetry_window_finish(&telemetry_window, &aggregated_snapshot)) {
+                const esp_err_t submit_error = telemetry_logger_submit(&aggregated_snapshot);
+                ESP_LOGI(TAG,
+                         "10-second telemetry aggregate: polls=%u span=%lld ms record=%lu result=%s",
+                         (unsigned)source_samples, (long long)(span_us / 1000LL),
+                         (unsigned long)aggregated_snapshot.sequence,
+                         esp_err_to_name(submit_error));
+            }
+            memset(&telemetry_window, 0, sizeof(telemetry_window));
+        }
+#endif
+
+        const int64_t poll_started_us = esp_timer_get_time();
         err = device_monitor_poll_once();
+        const int64_t poll_completed_us = esp_timer_get_time();
         if (err != ESP_OK) {
             ESP_LOGW(TAG, "Device snapshot publish failed: %s", esp_err_to_name(err));
         }
 #if SIBOS_CFG_STORAGE_TELEMETRY_ENABLE
         else {
-            device_data_snapshot_t telemetry_snapshot;
-            if (device_data_get_snapshot(&telemetry_snapshot, 0) == ESP_OK) {
-                (void)telemetry_logger_submit(&telemetry_snapshot);
+            device_data_snapshot_t source_snapshot;
+            if (device_data_get_snapshot(&source_snapshot, 0) == ESP_OK) {
+                core0_telemetry_window_add(&telemetry_window, &source_snapshot);
             }
         }
 #endif
-        vTaskDelay(pdMS_TO_TICKS(config.poll_interval_ms));
+#if SIBOS_CFG_DEVICES_ENABLE_SD_CARD
+        /* The LED task waits one second after this event, then safely takes
+         * GPIO48 under the SD mutex, clears the WS2812, and restores SD CS. */
+        sd_shared_rgb_led_notify_poll_complete();
+#endif
+        ESP_LOGI(TAG, "Sensor poll completed: duration=%lld us",
+                 (long long)(poll_completed_us - poll_started_us));
+        vTaskDelayUntil(&last_poll_wake, poll_period_ticks);
     }
 
 #else
