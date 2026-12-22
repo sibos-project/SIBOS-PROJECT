@@ -146,7 +146,7 @@ static void w_section(lv_obj_t *parent, const char *title, const char *hint)
     lv_obj_set_width(a, lv_pct(hint != NULL ? 52 : 100));
     lv_obj_align(a, LV_ALIGN_LEFT_MID, 0, 0);
     if (hint) {
-        lv_obj_t *b = w_label(row, hint, UI_FONT_REGULAR(8), UI_COLOR_MUTED);
+        lv_obj_t *b = w_label(row, hint, UI_FONT_REGULAR(8), UI_COLOR_BACKGROUND_MUTED);
         lv_obj_set_width(b, lv_pct(48));
         lv_obj_set_style_text_align(b, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
         lv_obj_align(b, LV_ALIGN_RIGHT_MID, 0, 0);
@@ -975,7 +975,7 @@ lv_obj_t *weather_screen_create(lv_obj_t *parent)
         page, ui_language_translate_text("Weather"),
         ui_language_translate_text("Open-Meteo | local forecast and solar outlook"),
         UI_DEVICE_SOURCE_NONE);
-    s_status = w_label(page, "Waiting for weather service", UI_FONT_REGULAR(8), UI_COLOR_MUTED);
+    s_status = w_label(page, "Waiting for weather service", UI_FONT_REGULAR(8), UI_COLOR_BACKGROUND_MUTED);
     w_current_create(page);
     w_section(page, "TODAY AT YOUR SITE", "Swipe for more");
     lv_obj_t *metrics = w_strip(page, 56);
@@ -997,7 +997,7 @@ lv_obj_t *weather_screen_create(lv_obj_t *parent)
         w_day_create(days, i);
         if ((i & 3U) == 3U) vTaskDelay(1);
     }
-    lv_obj_t *note = w_label(page, "Past days are archived forecasts, not observed measurements. PV is an estimate, not measured battery energy.", UI_FONT_REGULAR(8), UI_COLOR_MUTED);
+    lv_obj_t *note = w_label(page, "Past days are archived forecasts, not observed measurements. PV is an estimate, not measured battery energy.", UI_FONT_REGULAR(8), UI_COLOR_BACKGROUND_MUTED);
     /* Keep the full Indonesian explanatory paragraph visible across lines. */
     lv_label_set_long_mode(note, LV_LABEL_LONG_WRAP);
     lv_obj_set_height(note, 42);

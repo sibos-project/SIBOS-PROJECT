@@ -9,6 +9,8 @@ application UI.
 - Material Symbols Rounded: weather and humidity subsets, the 20 px
   `terminal` glyph (U+EB8E), the filled `groups` / `terminal_2`
   sidebar glyphs, and the filled `memory` sidebar glyph (U+E322).
+- Material Symbols Rounded: filled `qr_code` (U+EF6B), rasterized at 20 px
+  with 4 bits per pixel for the Home header action.
 - Material Symbols Sharp: filled `folder_open` (U+E2C8), rasterized at
   20 px with 1 bit per pixel to match the web dashboard's File Lists icon.
 - Terminal text: 9 px DejaVu Sans Mono, embedded for the web terminal's

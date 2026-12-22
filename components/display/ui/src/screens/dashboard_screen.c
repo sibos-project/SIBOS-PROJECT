@@ -14,10 +14,153 @@ static lv_obj_t *s_contactor_label;
 static lv_obj_t *s_active_sessions_label;
 static lv_obj_t *s_uptime_label;
 static lv_timer_t *s_overview_refresh_timer;
+static lv_obj_t *s_learn_more_overlay;
 static lv_obj_t *s_system_labels[9];
 static lv_obj_t *s_temperature_labels[3];
 
 static void label_set_if_changed(lv_obj_t *label, const char *value);
+
+static void dashboard_learn_more_popup_close(void)
+{
+    if (s_learn_more_overlay == NULL) return;
+
+    lv_obj_t *overlay = s_learn_more_overlay;
+    s_learn_more_overlay = NULL;
+    lv_obj_delete(overlay);
+}
+
+static void dashboard_learn_more_close_event_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) == LV_EVENT_CLICKED) {
+        dashboard_learn_more_popup_close();
+    }
+}
+
+static void dashboard_learn_more_open_event_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) != LV_EVENT_CLICKED ||
+        s_learn_more_overlay != NULL) {
+        return;
+    }
+
+    lv_display_t *display = lv_display_get_default();
+    if (display == NULL) return;
+    lv_obj_t *top = lv_display_get_layer_top(display);
+    if (top == NULL) return;
+
+    s_learn_more_overlay = lv_obj_create(top);
+    if (s_learn_more_overlay == NULL) return;
+    lv_obj_set_size(s_learn_more_overlay,
+                    lv_display_get_horizontal_resolution(display),
+                    lv_display_get_vertical_resolution(display));
+    lv_obj_set_pos(s_learn_more_overlay, 0, 0);
+    lv_obj_set_style_bg_color(s_learn_more_overlay, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(s_learn_more_overlay, LV_OPA_60, LV_PART_MAIN);
+    lv_obj_set_style_border_width(s_learn_more_overlay, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(s_learn_more_overlay, 0, LV_PART_MAIN);
+    lv_obj_set_scrollable(s_learn_more_overlay, false);
+
+    lv_obj_t *dialog = lv_obj_create(s_learn_more_overlay);
+    if (dialog == NULL) {
+        dashboard_learn_more_popup_close();
+        return;
+    }
+    lv_obj_set_size(dialog, 280, 148);
+    lv_obj_center(dialog);
+    lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL),
+                               LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_color(dialog, ui_theme_get_color(UI_THEME_COLOR_ACCENT),
+                                  LV_PART_MAIN);
+    lv_obj_set_style_border_width(dialog, 1, LV_PART_MAIN);
+    lv_obj_set_style_radius(dialog, 9, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(dialog, 8, LV_PART_MAIN);
+    lv_obj_set_scrollable(dialog, false);
+
+    lv_obj_t *title = lv_label_create(dialog);
+    lv_label_set_text(title, ui_language_translate_text("Learn more"));
+    lv_obj_set_width(title, 240);
+    lv_obj_set_style_text_font(title, UI_FONT_SEMIBOLD(14), LV_PART_MAIN);
+    lv_obj_set_style_text_color(title, ui_theme_get_color(UI_THEME_COLOR_TEXT),
+                                LV_PART_MAIN);
+    lv_obj_align(title, LV_ALIGN_TOP_LEFT, 0, 0);
+
+    lv_obj_t *divider = lv_obj_create(dialog);
+    lv_obj_set_size(divider, lv_pct(100), 1);
+    lv_obj_set_style_bg_color(divider, ui_theme_get_color(UI_THEME_COLOR_BORDER),
+                              LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_width(divider, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(divider, 0, LV_PART_MAIN);
+    lv_obj_align(divider, LV_ALIGN_TOP_LEFT, 0, 25);
+
+    /* Reserved content area: the information for this window will be added next. */
+    lv_obj_t *content = lv_obj_create(dialog);
+    lv_obj_set_size(content, lv_pct(100), 72);
+    lv_obj_set_style_bg_opa(content, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(content, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(content, 0, LV_PART_MAIN);
+    lv_obj_set_scrollable(content, false);
+    lv_obj_align(content, LV_ALIGN_TOP_LEFT, 0, 32);
+
+    lv_obj_t *close_button = ui_button_create_cancelable(dialog);
+    lv_obj_set_size(close_button, 76, 22);
+    lv_obj_set_style_bg_color(close_button, lv_color_hex(UI_COLOR_RED), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(close_button, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_color(close_button, lv_color_hex(UI_COLOR_RED), LV_PART_MAIN);
+    lv_obj_set_style_border_width(close_button, 1, LV_PART_MAIN);
+    lv_obj_set_style_radius(close_button, 5, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(close_button, 1, LV_PART_MAIN);
+    lv_obj_add_event_cb(close_button, dashboard_learn_more_close_event_cb,
+                        LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *close_label = lv_label_create(close_button);
+    lv_label_set_text(close_label, ui_language_translate_text("CLOSE"));
+    lv_obj_set_style_text_font(close_label, UI_FONT_SEMIBOLD(9), LV_PART_MAIN);
+    lv_obj_set_style_text_color(close_label, lv_color_white(), LV_PART_MAIN);
+    lv_obj_center(close_label);
+    lv_obj_set_clickable(close_label, false);
+    lv_obj_align(close_button, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+}
+
+static lv_obj_t *dashboard_create_learn_more_button(lv_obj_t *header)
+{
+    if (header == NULL) return NULL;
+
+    lv_obj_t *button = ui_button_create_cancelable(header);
+    if (button == NULL) return NULL;
+
+    lv_obj_set_size(button, 110, 30);
+    lv_obj_set_style_bg_color(button, lv_color_hex(0xA855F7), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_color(button, lv_color_hex(0xA855F7), LV_PART_MAIN);
+    lv_obj_set_style_border_width(button, 1, LV_PART_MAIN);
+    lv_obj_set_style_radius(button, 5, LV_PART_MAIN);
+    lv_obj_set_style_pad_hor(button, 5, LV_PART_MAIN);
+    lv_obj_set_style_pad_ver(button, 1, LV_PART_MAIN);
+    lv_obj_set_style_pad_column(button, 4, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
+    lv_obj_set_flex_flow(button, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(button, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_add_event_cb(button, dashboard_learn_more_open_event_cb,
+                        LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *icon = lv_label_create(button);
+    lv_label_set_text(icon, "\xEE\xBD\xAB"); /* Material Symbols qr_code, U+EF6B. */
+    lv_obj_set_style_text_font(icon, custom_font_get_material_qr_code(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(icon, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_clickable(icon, false);
+
+    lv_obj_t *label = lv_label_create(button);
+    lv_label_set_text(label, ui_language_translate_text("Learn more"));
+    lv_obj_set_style_text_font(label, UI_FONT_SEMIBOLD(10), LV_PART_MAIN);
+    lv_obj_set_style_text_color(label, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_clickable(label, false);
+
+    lv_obj_align(button, LV_ALIGN_BOTTOM_RIGHT, -20, -2);
+    return button;
+}
 
 static void dashboard_overview_refresh_cb(lv_timer_t *timer)
 {
@@ -163,7 +306,16 @@ lv_obj_t *dashboard_screen_create(lv_obj_t *parent)
         return NULL;
     }
 
-    ui_page_add_header(page, "Home", "Your device at a glance", UI_DEVICE_SOURCE_DS3231);
+    lv_obj_t *header_dot = ui_page_add_header(
+        page, "Home", "Your device at a glance", UI_DEVICE_SOURCE_DS3231);
+    if (header_dot != NULL) {
+        lv_obj_t *header = lv_obj_get_parent(header_dot);
+        /* ui_page_add_header() creates title, subtitle, then status dot.
+         * Reserve the right-hand subtitle area for this header action. */
+        lv_obj_t *subtitle = header != NULL ? lv_obj_get_child(header, 1) : NULL;
+        if (subtitle != NULL) lv_obj_set_width(subtitle, lv_pct(62));
+        (void)dashboard_create_learn_more_button(header);
+    }
 
     lv_obj_t *welcome = lv_obj_create(page);
     lv_obj_set_size(welcome, lv_pct(100), 70);
@@ -197,7 +349,7 @@ lv_obj_t *dashboard_screen_create(lv_obj_t *parent)
     lv_obj_t *energy_heading = lv_label_create(page);
     lv_label_set_text(energy_heading, "DEVICE STATUS");
     lv_obj_set_style_text_font(energy_heading, UI_FONT_SEMIBOLD(10), LV_PART_MAIN);
-    lv_obj_set_style_text_color(energy_heading, lv_color_hex(UI_COLOR_MUTED), LV_PART_MAIN);
+    lv_obj_set_style_text_color(energy_heading, ui_theme_get_color(UI_THEME_COLOR_BACKGROUND_MUTED), LV_PART_MAIN);
 
     lv_obj_t *cards = lv_obj_create(page);
     /* The two status cards now share one row; avoid reserving the old two-row height. */
@@ -241,7 +393,7 @@ lv_obj_t *dashboard_screen_create(lv_obj_t *parent)
     lv_obj_t *monitor_heading = lv_label_create(page);
     lv_label_set_text(monitor_heading, "SYSTEM MONITOR");
     lv_obj_set_style_text_font(monitor_heading, UI_FONT_SEMIBOLD(10), LV_PART_MAIN);
-    lv_obj_set_style_text_color(monitor_heading, lv_color_hex(UI_COLOR_MUTED), LV_PART_MAIN);
+    lv_obj_set_style_text_color(monitor_heading, ui_theme_get_color(UI_THEME_COLOR_BACKGROUND_MUTED), LV_PART_MAIN);
 
     lv_obj_t *monitor_cards = lv_obj_create(page);
     lv_obj_set_size(monitor_cards, lv_pct(100), 324);

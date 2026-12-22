@@ -7,6 +7,7 @@ LV_FONT_DECLARE(material_symbols_terminal_20);
 LV_FONT_DECLARE(material_symbols_sidebar_20);
 LV_FONT_DECLARE(material_symbols_folder_open_20);
 LV_FONT_DECLARE(material_symbols_memory_20);
+LV_FONT_DECLARE(material_symbols_qr_code_20);
 LV_FONT_DECLARE(terminal_monospace_09);
 
 LV_FONT_DECLARE(inter_08_400);
@@ -101,6 +102,11 @@ const lv_font_t *custom_font_get_material_folder_open(void)
 const lv_font_t *custom_font_get_material_memory(void)
 {
     return &material_symbols_memory_20;
+}
+
+const lv_font_t *custom_font_get_material_qr_code(void)
+{
+    return &material_symbols_qr_code_20;
 }
 
 const lv_font_t *custom_font_get_terminal_monospace(void)

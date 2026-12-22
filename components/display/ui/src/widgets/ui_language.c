@@ -61,6 +61,7 @@ static const ui_language_entry_t s_translations[] = {
     { "LITTLEFS NOT MOUNTED", "LITTLEFS BELUM TERPASANG" },
     { "FLASH UNAVAILABLE", "FLASH TIDAK TERSEDIA" },
     { "Your device at a glance", "Ringkasan perangkat Anda" },
+    { "Learn more", "Pelajari lanjut" },
     { "Live electrical input and energy accumulation", "Masukan listrik dan akumulasi energi langsung" },
     { "Output electrical characteristics and load", "Karakteristik keluaran listrik dan beban" },
     { "Voltage, current, power and stored energy", "Tegangan, arus, daya, dan energi tersimpan" },

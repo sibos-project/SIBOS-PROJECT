@@ -15,6 +15,7 @@ extern "C" {
 #define UI_COLOR_BORDER      0x2B3E56  // #2B3E56
 #define UI_COLOR_TEXT        0xF3F8FC  // #F3F8FC
 #define UI_COLOR_MUTED       0x91A5BC  // #91A5BC
+#define UI_COLOR_BACKGROUND_MUTED 0x91A8BC  // near-identical dark-mode source for page-background secondary text
 #define UI_COLOR_ACCENT      0x38BDF8  // #38BDF8
 #define UI_COLOR_GREEN       0x34D399  // #34D399
 #define UI_COLOR_ORANGE      0xFBBF24  // #FBBF24

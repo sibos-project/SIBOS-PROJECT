@@ -71,6 +71,7 @@ typedef enum {
     THEME_COLOR_WELCOME_MUTED,
     THEME_COLOR_SIDEBAR_TOGGLE,
     THEME_COLOR_SIDEBAR_TOGGLE_GRADIENT,
+    THEME_COLOR_BACKGROUND_MUTED,
     THEME_COLOR_COUNT
 } theme_color_index_t;
 
@@ -101,7 +102,8 @@ static const uint32_t s_dark_palette[THEME_COLOR_COUNT] = {
     0xB6EAD5, /* welcome eyebrow text */
     0xB6D2CC, /* welcome secondary text */
     0x23574A, /* sidebar gradient: green start (RGB565-distinct) */
-    0x1F596A  /* sidebar gradient: cyan end */
+    0x1F596A, /* sidebar gradient: cyan end */
+    UI_COLOR_BACKGROUND_MUTED /* page-background secondary text */
 };
 
 static const uint32_t s_light_palette[THEME_COLOR_COUNT] = {
@@ -121,7 +123,8 @@ static const uint32_t s_light_palette[THEME_COLOR_COUNT] = {
     0x205B4F, /* welcome eyebrow text */
     0x164C50, /* welcome secondary text */
     0x39794B, /* sidebar gradient: green start */
-    0x237E88  /* sidebar gradient: cyan end */
+    0x237E88, /* sidebar gradient: cyan end */
+    UI_ILI9341_LIGHT_BACKGROUND_MUTED /* page-background secondary text */
 };
 
 static lv_color_t theme_color_for(theme_color_index_t index)
@@ -561,6 +564,9 @@ ui_theme_mode_t ui_theme_get_mode(void)
 
 lv_color_t ui_theme_get_color(ui_theme_color_t color)
 {
+    if (color == UI_THEME_COLOR_BACKGROUND_MUTED) {
+        return theme_color_for(THEME_COLOR_BACKGROUND_MUTED);
+    }
     if (color < UI_THEME_COLOR_BACKGROUND ||
         color > UI_THEME_COLOR_ACCENT) {
         return theme_color_for(THEME_COLOR_TEXT);
