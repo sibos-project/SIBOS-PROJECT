@@ -32,6 +32,7 @@ static const char *TAG = "top_panel_config";
 #define CONFIG_MENU_ROW_HEIGHT  26
 #define CONFIG_MENU_ROW_GAP     2
 #define CONFIG_MENU_ROW_Y       8
+
 #define CONFIG_FOOTER_Y         158
 #define CONFIG_FOOTER_HEIGHT    31
 
@@ -671,8 +672,11 @@ static void config_create_main_page(lv_obj_t *parent)
         if (temperature_icon != NULL) {
             /* Material Symbols Rounded: device_thermostat, U+E1FF. */
             lv_obj_set_style_text_font(temperature_icon,
-                                        custom_font_get_material_device_thermostat(),
+                                        custom_font_get_material_device_thermostat_16(),
                                         LV_PART_MAIN);
+            lv_obj_set_style_translate_x(temperature_icon,
+                                          -2,
+                                          LV_PART_MAIN);
         }
     }
     ui_language_mark_dynamic_label(s_temperature_value_label);

@@ -263,7 +263,7 @@ void ui_metric_card_create(lv_obj_t *parent, const char *title,
 
     card->root = lv_obj_create(parent);
     lv_obj_set_size(card->root, lv_pct(48), 57);
-    lv_obj_set_style_bg_color(card->root, lv_color_hex(UI_COLOR_CARD), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(card->root, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(card->root, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(card->root, lv_color_hex(UI_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(card->root, 1, LV_PART_MAIN);

@@ -72,11 +72,20 @@ static lv_obj_t *dashboard_create_qr_card(lv_obj_t *parent,
 
     lv_obj_t *qr = lv_qrcode_create(card);
     if (qr != NULL) {
+        const bool dark_theme = ui_theme_get_mode() == UI_THEME_MODE_DARK;
         lv_qrcode_set_size(qr, 90);
-        lv_qrcode_set_dark_color(qr, lv_color_black());
+        lv_qrcode_set_dark_color(qr, dark_theme ? lv_color_white() : lv_color_black());
         lv_qrcode_set_light_color(qr, lv_color_white());
         lv_qrcode_set_quiet_zone(qr, true);
         lv_qrcode_set_data(qr, url);
+
+        /* The built-in QR widget stores quiet-zone pixels as palette index 0.
+         * Its light-color setter always writes an opaque palette entry, so use
+         * the public canvas palette API after encoding to make that entry
+         * transparent. Index 1 remains the theme-aware QR foreground. */
+        lv_canvas_set_palette(qr, 0,
+                              lv_color_to_32(lv_color_white(), LV_OPA_TRANSP));
+        lv_obj_set_style_bg_opa(qr, LV_OPA_TRANSP, LV_PART_MAIN);
         lv_obj_align(qr, LV_ALIGN_BOTTOM_MID, 0, 0);
         lv_obj_set_style_border_width(qr, 1, LV_PART_MAIN);
         lv_obj_set_style_border_color(qr, ui_theme_get_color(UI_THEME_COLOR_BORDER),
@@ -295,7 +304,7 @@ static lv_obj_t *create_info_card(lv_obj_t *parent, const char *heading,
 {
     lv_obj_t *card = lv_obj_create(parent);
     lv_obj_set_size(card, width, 60);
-    lv_obj_set_style_bg_color(card, lv_color_hex(UI_COLOR_CARD), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(card, lv_color_hex(UI_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(card, 1, LV_PART_MAIN);
@@ -331,7 +340,7 @@ static void create_temperature_card(lv_obj_t *parent)
     if (card == NULL) return;
 
     lv_obj_set_size(card, lv_pct(100), 60);
-    lv_obj_set_style_bg_color(card, lv_color_hex(UI_COLOR_CARD), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(card, lv_color_hex(UI_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(card, 1, LV_PART_MAIN);
@@ -448,7 +457,7 @@ lv_obj_t *dashboard_screen_create(lv_obj_t *parent)
 
     lv_obj_t *state_card = lv_obj_create(page);
     lv_obj_set_size(state_card, lv_pct(100), 44);
-    lv_obj_set_style_bg_color(state_card, lv_color_hex(UI_COLOR_CARD), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(state_card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(state_card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(state_card, lv_color_hex(UI_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(state_card, 1, LV_PART_MAIN);

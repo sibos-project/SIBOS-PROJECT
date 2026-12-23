@@ -74,9 +74,10 @@
 /* RGB888 values: edit these to tune the physical display light neutrals. */
 #define SIBOS_MACRO_UI_ILI9341_LIGHT_BACKGROUND 0xF8FAFC        // from #f8fafc to #f9fbfd
 #define SIBOS_MACRO_UI_ILI9341_LIGHT_PANEL 0xFFFFFF             // from #eef3f8 to #e6e6e6
+#define SIBOS_MACRO_UI_ILI9341_LIGHT_CARD 0xFFFFFF              // unique near-white card surface
 #define SIBOS_MACRO_UI_ILI9341_LIGHT_BORDER 0xD5DEE8            // from #d5dee8 to #d5dee8
 #define SIBOS_MACRO_UI_ILI9341_LIGHT_MUTED 0x718096             // shared muted text; retain original shade
-#define SIBOS_MACRO_UI_ILI9341_LIGHT_BACKGROUND_MUTED 0x475569    // darker text only on physical page backgrounds
+#define SIBOS_MACRO_UI_ILI9341_LIGHT_BACKGROUND_MUTED 0x475569  // darker text only on physical page backgrounds
 #define SIBOS_MACRO_UI_ILI9341_LIGHT_SWITCH_KNOB 0xF8FAFC       // from #f8fafc to #f8fafc
 #define SIBOS_MACRO_UI_ILI9341_LIGHT_GRID 0xDEE6EF              // from #dee6ef to #dee6ef
 
@@ -170,6 +171,7 @@
 /* QEMU keeps the original virtual light palette, even in virtual_test. */
 #define SIBOS_MACRO_QEMU_UI_ILI9341_LIGHT_BACKGROUND 0xF4F7FB
 #define SIBOS_MACRO_QEMU_UI_ILI9341_LIGHT_PANEL 0xE8EEF5
+#define SIBOS_MACRO_QEMU_UI_ILI9341_LIGHT_CARD 0xFFFFFF
 #define SIBOS_MACRO_QEMU_UI_ILI9341_LIGHT_BORDER 0xC9D4E0
 #define SIBOS_MACRO_QEMU_UI_ILI9341_LIGHT_MUTED 0x64748B
 #define SIBOS_MACRO_QEMU_UI_ILI9341_LIGHT_BACKGROUND_MUTED 0x64748B

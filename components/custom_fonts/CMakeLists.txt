@@ -7,6 +7,7 @@ list(APPEND font_sources "src/material_symbols_weather_20.c"
                          "src/material_symbols_memory_20.c"
                          "src/material_symbols_qr_code_20.c"
                          "src/material_symbols_device_thermostat_20.c"
+                         "src/material_symbols_device_thermostat_16.c"
                          "src/terminal_monospace_09.c")
 
 idf_component_register(

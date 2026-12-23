@@ -103,7 +103,7 @@ static lv_obj_t *w_card(lv_obj_t *parent, int32_t width, int32_t height)
 {
     lv_obj_t *o = lv_obj_create(parent);
     lv_obj_set_size(o, width, height);
-    lv_obj_set_style_bg_color(o, lv_color_hex(UI_COLOR_CARD), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(o, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(o, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(o, 1, LV_PART_MAIN);

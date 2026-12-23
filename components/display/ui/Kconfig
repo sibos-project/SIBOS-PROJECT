@@ -19,6 +19,16 @@ menu "LVGL UI — light-theme palette"
         help
             RGB888 panel/surface color used by the physical ILI9341 light theme.
 
+    config LVGL_UI_ILI9341_LIGHT_CARD
+        hex "Light theme card surface"
+        range 0x000000 0xFFFFFF
+        default 0xF4F7FB if DISPLAY_PORT_BACKEND_LGFX
+        default 0xFFFFFF if DISPLAY_PORT_BACKEND_QEMU
+        default 0xFFFFFF
+        help
+            RGB888 card background. Keep this distinct from the light panel
+            after RGB565 quantization so dark/light theme remapping stays unambiguous.
+
     config LVGL_UI_ILI9341_LIGHT_BORDER
         hex "Light theme border"
         range 0x000000 0xFFFFFF

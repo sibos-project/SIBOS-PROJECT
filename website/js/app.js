@@ -35,12 +35,27 @@
     }
   }
 
+  function updateSidebarQuickActionDirection() {
+    const viewport = $("#sidebar-quick-action-viewport");
+    const next = $("#sidebar-quick-action-next");
+    if (!viewport || !next) return;
+
+    const showingPrevious = viewport.scrollLeft > 3;
+    next.classList.toggle("is-previous", showingPrevious);
+    const label = showingPrevious ? "Show previous device action" : "Show next device action";
+    next.setAttribute("aria-label", label);
+    next.setAttribute("title", label);
+  }
+
   function updateSidebarQuickActionControls() {
     const track = $(".sidebar-quick-action-track");
+    const viewport = $("#sidebar-quick-action-viewport");
     const next = $("#sidebar-quick-action-next");
-    if (!track || !next) return;
+    if (!track || !viewport || !next) return;
     const visibleActions = Array.from(track.children).filter((item) => !item.hidden);
     next.hidden = visibleActions.length < 2;
+    if (visibleActions.length < 2) viewport.scrollLeft = 0;
+    updateSidebarQuickActionDirection();
   }
 
   function openLearnMoreDialog() {
@@ -138,13 +153,18 @@
     $$("[data-page-target]").forEach((button) => button.addEventListener("click",() => showPage(button.dataset.pageTarget)));
     $("#menu-button").addEventListener("click",() => $("#sidebar").classList.contains("is-open") ? closeSidebar() : openSidebar());
     $("#sidebar-close").addEventListener("click",closeSidebar);
-    $("#sidebar-quick-action-next").addEventListener("click",() => {
-      const viewport = $("#sidebar-quick-action-viewport");
-      const atStart = viewport.scrollLeft <= 3;
-      viewport.scrollTo({left: atStart ? viewport.scrollWidth
-                                       : viewport.scrollLeft - viewport.clientWidth,
-                         behavior:"smooth"});
+    const quickActionViewport = $("#sidebar-quick-action-viewport");
+    const quickActionNext = $("#sidebar-quick-action-next");
+    quickActionViewport.addEventListener("scroll", updateSidebarQuickActionDirection,
+                                         { passive: true });
+    quickActionNext.addEventListener("click",() => {
+      const atStart = quickActionViewport.scrollLeft <= 3;
+      quickActionViewport.scrollTo({left: atStart
+                                          ? quickActionViewport.scrollWidth - quickActionViewport.clientWidth
+                                          : 0,
+                                    behavior:"smooth"});
     });
+    updateSidebarQuickActionDirection();
     $("#sidebar-learn-more-trigger").addEventListener("click",openLearnMoreDialog);
     $("#learn-more-close").addEventListener("click",closeLearnMoreDialog);
     $("#learn-more-done").addEventListener("click",closeLearnMoreDialog);

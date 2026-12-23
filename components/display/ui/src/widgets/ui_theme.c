@@ -155,7 +155,7 @@ static const uint32_t s_dark_palette[THEME_COLOR_COUNT] = {
 static const uint32_t s_light_palette[THEME_COLOR_COUNT] = {
     UI_ILI9341_LIGHT_BACKGROUND, /* background */
     UI_ILI9341_LIGHT_PANEL,      /* panel */
-    0xFFFFFF, /* card */
+    UI_ILI9341_LIGHT_CARD, /* card: unique from panel after RGB565 conversion */
     UI_ILI9341_LIGHT_BORDER,     /* border */
     0x172435, /* text */
     UI_ILI9341_LIGHT_MUTED,      /* muted text */
