@@ -20,26 +20,29 @@
 .admin-credential-fields {
   grid-template-columns: repeat(3,minmax(0,1fr));
 }
-.registered-user-identity {
-  flex: 1;
-}
+.registered-user-identity { min-width:0; }
 .registered-user-actions {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  justify-content: center;
-  justify-self: stretch;
-  gap: 6px;
-  flex-wrap: wrap;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  width:100%;
+  min-width:0;
+  align-items:center;
+  justify-items:stretch;
+  justify-self:stretch;
+  gap:6px;
 }
+.account-action-slot{display:flex;min-width:0;align-items:center;justify-content:stretch}
+.account-action-slot .account-row-action{width:100%;min-width:0}
+.account-action-slot.is-placeholder{visibility:hidden;min-height:29px}
 .account-row-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
+  width:100%;
+  min-width:0;
   min-height: 29px;
-  padding: 0 9px;
+  padding: 0 6px;
   color: var(--accent);
   background: var(--card);
   border: 1px solid color-mix(in srgb,var(--accent) 32%,var(--border));
@@ -127,15 +130,15 @@
     padding: 10px 12px;
   }
   .registered-user-identity { grid-column: 1; grid-row: 1; }
-  .registered-user-role { grid-column: 2; grid-row: 1; }
+  .registered-user-role { grid-column: 2; grid-row: 1; justify-self:center; }
   .registered-user-actions {
     grid-column: 1 / -1;
     grid-row: 2;
     min-width: 0;
-    width: auto;
-    justify-self: start;
-    justify-content: flex-start;
-    flex-wrap: wrap;
+    width: 100%;
+    justify-self: stretch;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:6px;
   }
   .account-row-action { min-height: 28px; padding: 0 7px; gap: 4px; }
 }
@@ -145,9 +148,9 @@
     gap: 6px;
     padding: 10px;
   }
-  .registered-user-actions { gap: 4px; }
+  .registered-user-actions { gap: 4px; grid-template-columns:repeat(3,minmax(0,1fr)); }
   .registered-user-role { font-size: 6px; padding: 3px 5px; }
-  .account-row-action { min-height: 27px; padding: 0 7px; gap: 4px; font-size: 7px; }
+  .account-row-action { min-height: 27px; padding: 0 4px; gap: 3px; font-size: 7px; }
   .account-row-action svg { width: 11px; height: 11px; }
   .admin-credential-fields,.member-password-fields {
     grid-template-columns: minmax(0,1fr);

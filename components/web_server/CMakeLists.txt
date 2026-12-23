@@ -42,8 +42,15 @@ if(SIBOS_CFG_WEB_SERVER_ENABLE)
     set(web_server_font_asset
         "${CMAKE_CURRENT_LIST_DIR}/../../website/webfonts/fa-solid-900.woff2"
     )
+    set(web_server_svg_assets
+        "${CMAKE_CURRENT_LIST_DIR}/../../website/assets/qrcode-github-smooth.svg"
+        "${CMAKE_CURRENT_LIST_DIR}/../../website/assets/qrcode-gdrive-smooth.svg"
+        "${CMAKE_CURRENT_LIST_DIR}/../../website/assets/github-docs-icon.svg"
+        "${CMAKE_CURRENT_LIST_DIR}/../../website/assets/google-drive-icon.svg"
+    )
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-        ${web_server_css_sources} ${web_server_js_sources} ${web_server_font_asset}
+        ${web_server_css_sources} ${web_server_js_sources}
+        ${web_server_font_asset} ${web_server_svg_assets}
     )
 
     set(web_server_generated_css "${CMAKE_CURRENT_BINARY_DIR}/style.css")
@@ -63,6 +70,7 @@ if(SIBOS_CFG_WEB_SERVER_ENABLE)
 
     set(web_server_embedded_assets
         "${CMAKE_CURRENT_LIST_DIR}/../../website/index.html"
+        ${web_server_svg_assets}
         "${web_server_generated_css}"
         "${web_server_generated_js}"
     )

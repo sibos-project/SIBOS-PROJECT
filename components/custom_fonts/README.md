@@ -47,6 +47,10 @@ lv_obj_set_style_text_font(icon_label,
 lv_obj_set_style_text_font(file_lists_icon,
                            custom_font_get_material_folder_open(),
                            0);
+
+lv_obj_set_style_text_font(temperature_icon,
+                           custom_font_get_material_device_thermostat(),
+                           0);
 ```
 
 ## Regenerate fonts

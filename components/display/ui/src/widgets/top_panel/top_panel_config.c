@@ -1,5 +1,6 @@
 #include "widgets/top_panel/top_panel_config.h"
 #include "widgets/ui_fonts.h"
+#include "custom_fonts.h"
 
 #include <stdio.h>
 #include <stdint.h>
@@ -660,10 +661,20 @@ static void config_create_main_page(lv_obj_t *parent)
                                  "Web server", "Backend pending",
                                  config_open_web_server_event_cb, false,
                                  NULL);
-    (void)config_create_menu_row(s_main_page, 3, LV_SYMBOL_CHARGE,
-                                 "Temperature sensor", "DS3231",
-                                 config_open_temperature_event_cb, false,
-                                 &s_temperature_value_label);
+    lv_obj_t *temperature_row = config_create_menu_row(
+        s_main_page, 3, "\xEE\x87\xBF",
+        "Temperature sensor", "DS3231",
+        config_open_temperature_event_cb, false,
+        &s_temperature_value_label);
+    if (temperature_row != NULL) {
+        lv_obj_t *temperature_icon = lv_obj_get_child(temperature_row, 0);
+        if (temperature_icon != NULL) {
+            /* Material Symbols Rounded: device_thermostat, U+E1FF. */
+            lv_obj_set_style_text_font(temperature_icon,
+                                        custom_font_get_material_device_thermostat(),
+                                        LV_PART_MAIN);
+        }
+    }
     ui_language_mark_dynamic_label(s_temperature_value_label);
 
     (void)config_create_menu_row(s_main_page, 4, LV_SYMBOL_BLUETOOTH,

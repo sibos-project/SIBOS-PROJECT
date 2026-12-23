@@ -40,6 +40,7 @@
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_timer.h"
+#include "esp_system.h"
 #include "sys_mon.h"
 #include "esp_wifi.h"
 #include "nvs.h"
@@ -61,6 +62,7 @@ static esp_event_handler_instance_t s_wifi_event_instance;
 static esp_event_handler_instance_t s_ip_event_instance;
 static bool s_initialized;
 static bool s_requested = true;
+static bool s_device_restart_requested;
 
 static portMUX_TYPE s_status_lock = portMUX_INITIALIZER_UNLOCKED;
 static web_server_status_t s_status = {
@@ -596,6 +598,23 @@ extern const uint8_t fa_solid_900_woff2_start[]
     asm("_binary_fa_solid_900_woff2_start");
 extern const uint8_t fa_solid_900_woff2_end[]
     asm("_binary_fa_solid_900_woff2_end");
+extern const uint8_t qrcode_github_smooth_svg_start[]
+    asm("_binary_qrcode_github_smooth_svg_start");
+extern const uint8_t qrcode_github_smooth_svg_end[]
+    asm("_binary_qrcode_github_smooth_svg_end");
+extern const uint8_t qrcode_gdrive_smooth_svg_start[]
+    asm("_binary_qrcode_gdrive_smooth_svg_start");
+extern const uint8_t qrcode_gdrive_smooth_svg_end[]
+    asm("_binary_qrcode_gdrive_smooth_svg_end");
+extern const uint8_t github_docs_icon_svg_start[]
+    asm("_binary_github_docs_icon_svg_start");
+extern const uint8_t github_docs_icon_svg_end[]
+    asm("_binary_github_docs_icon_svg_end");
+extern const uint8_t google_drive_icon_svg_start[]
+    asm("_binary_google_drive_icon_svg_start");
+extern const uint8_t google_drive_icon_svg_end[]
+    asm("_binary_google_drive_icon_svg_end");
+
 
 static void status_set(web_server_state_t state,
                        esp_err_t error,
@@ -757,6 +776,38 @@ static esp_err_t fontawesome_solid_get_handler(httpd_req_t *request)
                                fa_solid_900_woff2_end,
                                "font/woff2",
                                "public, max-age=31536000, immutable", false);
+}
+
+static esp_err_t qrcode_github_get_handler(httpd_req_t *request)
+{
+    track_http_client(request);
+    return send_embedded_asset(request, qrcode_github_smooth_svg_start,
+                               qrcode_github_smooth_svg_end, "image/svg+xml",
+                               "no-cache", true);
+}
+
+static esp_err_t qrcode_gdrive_get_handler(httpd_req_t *request)
+{
+    track_http_client(request);
+    return send_embedded_asset(request, qrcode_gdrive_smooth_svg_start,
+                               qrcode_gdrive_smooth_svg_end, "image/svg+xml",
+                               "no-cache", true);
+}
+
+static esp_err_t github_docs_icon_get_handler(httpd_req_t *request)
+{
+    track_http_client(request);
+    return send_embedded_asset(request, github_docs_icon_svg_start,
+                               github_docs_icon_svg_end, "image/svg+xml",
+                               "public, max-age=86400", true);
+}
+
+static esp_err_t google_drive_icon_get_handler(httpd_req_t *request)
+{
+    track_http_client(request);
+    return send_embedded_asset(request, google_drive_icon_svg_start,
+                               google_drive_icon_svg_end, "image/svg+xml",
+                               "public, max-age=86400", true);
 }
 
 static const char *wifi_state_name(wifi_manager_state_t state)
@@ -3620,6 +3671,56 @@ static esp_err_t clients_get_handler(httpd_req_t *request)
     return send_error;
 }
 
+static esp_err_t device_restart_post_handler(httpd_req_t *request)
+{
+    track_http_client(request);
+    if (request->content_len != 0U) {
+        return httpd_resp_send_err(request, HTTPD_400_BAD_REQUEST,
+                                   "Unexpected request body.");
+    }
+    if (!web_auth_origin_is_same_site(request)) {
+        return httpd_resp_send_err(request, HTTPD_403_FORBIDDEN,
+                                   "A same-origin request is required.");
+    }
+    if (web_auth_require_admin_session(request) != ESP_OK) return ESP_OK;
+
+    web_ota_progress_t ota_progress = {0};
+    if (web_ota_get_progress(&ota_progress) == ESP_OK &&
+        (ota_progress.state == WEB_OTA_PROGRESS_WRITING ||
+         ota_progress.state == WEB_OTA_PROGRESS_VALIDATING ||
+         ota_progress.state == WEB_OTA_PROGRESS_RESTARTING)) {
+        httpd_resp_set_status(request, "409 Conflict");
+        httpd_resp_set_type(request, "application/json");
+        httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+        return httpd_resp_sendstr(request,
+            "{\"ok\":false,\"error\":\"ota_operation_active\"}");
+    }
+
+    if (s_device_restart_requested) {
+        httpd_resp_set_status(request, "409 Conflict");
+        httpd_resp_set_type(request, "application/json");
+        httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+        return httpd_resp_sendstr(request,
+            "{\"ok\":false,\"error\":\"restart_already_requested\"}");
+    }
+
+    s_device_restart_requested = true;
+    httpd_resp_set_type(request, "application/json");
+    httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+    const esp_err_t send_error = httpd_resp_sendstr(
+        request, "{\"ok\":true,\"restarting\":true}");
+    if (send_error != ESP_OK) {
+        s_device_restart_requested = false;
+        return send_error;
+    }
+
+    ESP_LOGW(TAG, "Authenticated web restart requested; rebooting shortly");
+    /* Give the HTTP server time to deliver its success response to the browser. */
+    vTaskDelay(pdMS_TO_TICKS(650U));
+    esp_restart();
+    return ESP_OK;
+}
+
 static esp_err_t ui_icon_test_config_get_handler(httpd_req_t *request)
 {
     httpd_resp_set_type(request, "application/json");
@@ -3697,6 +3798,30 @@ static esp_err_t http_server_start(void)
         .uri = "/webfonts/fa-solid-900-v2.woff2",
         .method = HTTP_GET,
         .handler = fontawesome_solid_get_handler,
+        .user_ctx = NULL,
+    };
+    static const httpd_uri_t qrcode_github_uri = {
+        .uri = "/assets/qrcode-github-smooth.svg",
+        .method = HTTP_GET,
+        .handler = qrcode_github_get_handler,
+        .user_ctx = NULL,
+    };
+    static const httpd_uri_t qrcode_gdrive_uri = {
+        .uri = "/assets/qrcode-gdrive-smooth.svg",
+        .method = HTTP_GET,
+        .handler = qrcode_gdrive_get_handler,
+        .user_ctx = NULL,
+    };
+    static const httpd_uri_t github_docs_icon_uri = {
+        .uri = "/assets/github-docs-icon.svg",
+        .method = HTTP_GET,
+        .handler = github_docs_icon_get_handler,
+        .user_ctx = NULL,
+    };
+    static const httpd_uri_t google_drive_icon_uri = {
+        .uri = "/assets/google-drive-icon.svg",
+        .method = HTTP_GET,
+        .handler = google_drive_icon_get_handler,
         .user_ctx = NULL,
     };
     static const httpd_uri_t auth_status_uri = {
@@ -3843,6 +3968,12 @@ static esp_err_t http_server_start(void)
         .handler = output_post_handler,
         .user_ctx = NULL,
     };
+    static const httpd_uri_t device_restart_uri = {
+        .uri = "/api/device/restart",
+        .method = HTTP_POST,
+        .handler = device_restart_post_handler,
+        .user_ctx = NULL,
+    };
     static const httpd_uri_t remembered_sessions_uri = {
         .uri = "/api/auth/remembered",
         .method = HTTP_GET,
@@ -3915,6 +4046,10 @@ static esp_err_t http_server_start(void)
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &javascript_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &favicon_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &fontawesome_solid_uri);
+    if (error == ESP_OK) error = httpd_register_uri_handler(server, &qrcode_github_uri);
+    if (error == ESP_OK) error = httpd_register_uri_handler(server, &qrcode_gdrive_uri);
+    if (error == ESP_OK) error = httpd_register_uri_handler(server, &github_docs_icon_uri);
+    if (error == ESP_OK) error = httpd_register_uri_handler(server, &google_drive_icon_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &auth_status_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &auth_setup_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &auth_login_uri);
@@ -3947,6 +4082,7 @@ static esp_err_t http_server_start(void)
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &nvs_keys_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &nvs_value_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &output_uri);
+    if (error == ESP_OK) error = httpd_register_uri_handler(server, &device_restart_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &clients_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &visitor_nudge_status_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &clients_nudge_uri);

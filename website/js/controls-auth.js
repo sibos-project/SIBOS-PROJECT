@@ -182,6 +182,10 @@
     state.apiAvailable = false;
     state.status = null;
     $("#app-shell").hidden = true;
+    $("#sidebar-restart-trigger").hidden = true;
+    $("#learn-more-dialog").hidden = true;
+    $("#sidebar-restart-dialog").hidden = true;
+    updateSidebarQuickActionControls();
     $("#auth-gate").hidden = false;
     $("#auth-eyebrow").textContent = state.auth.setupMode ? "FIRST-TIME SETUP" : "DEVICE ACCESS";
     $("#auth-title").textContent = state.auth.setupMode ? "Create Owner account" : "Sign in to your device";
@@ -234,6 +238,8 @@
     if (usersNav) usersNav.hidden = !isAdmin;
     const terminalNav = $('[data-page-target="terminal"]');
     if (terminalNav) terminalNav.hidden = !isAdmin;
+    $("#sidebar-restart-trigger").hidden = !isAdmin;
+    updateSidebarQuickActionControls();
     $("#storage-source-nvs").hidden = !isAdmin;
     if (!isAdmin && state.filesSource === "nvs") {
       state.filesSource = "sd";

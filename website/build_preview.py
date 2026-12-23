@@ -14,6 +14,7 @@ CSS = [
     "css/accounts.css",
     "css/terminal-storage.css",
     "css/weather.css",
+    "css/firmware.css",
 ]
 JS = [
     "js/core.js",
@@ -41,6 +42,7 @@ preview_html = preview_html.replace(
 )
 preview_index.write_text(preview_html)
 shutil.copy2(ROOT / "favicon.png", OUT / "favicon.png")
+shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True)
 (OUT / "webfonts").mkdir(parents=True)
 shutil.copy2(ROOT / "webfonts/fa-solid-900.woff2",
              OUT / "webfonts/fa-solid-900-v2.woff2")

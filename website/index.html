@@ -7,8 +7,8 @@
   <meta name="description" content="ESP32-S3 energy monitoring and board control dashboard.">
   <title>Solar Energy Monitor · SIBOS</title>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261203-brand2">
-  <link rel="stylesheet" href="/css/style.css?v=20261217-ota-firmware2">
-  <script src="/js/app.js?v=20261217-ota-firmware1" defer></script>
+  <link rel="stylesheet" href="/css/style.css?v=20261223-quick-actions-health-icons-thermostat1">
+  <script src="/js/app.js?v=20261223-quick-actions-health-icons-thermostat1" defer></script>
 </head>
 <body>
   <section class="auth-gate" id="auth-gate" aria-labelledby="auth-title">
@@ -56,8 +56,9 @@
         <span class="device-copy"><strong>ESP32-S3</strong><small>BOARD CONTROLLER</small></span>
         <span class="device-live-dot" id="device-live-dot" aria-hidden="true"></span>
       </div>
-      <div class="nav-caption">WORKSPACE</div>
-      <nav class="primary-nav">
+      <div class="sidebar-navigation-scroll" id="sidebar-navigation-scroll">
+        <div class="nav-caption">WORKSPACE</div>
+        <nav class="primary-nav">
         <button class="nav-link active" type="button" data-page-target="home" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span><kbd>01</kbd></button>
         <button class="nav-link" type="button" data-page-target="weather" title="Weather conditions unavailable"><i class="nav-weather-icon fa-solid fa-cloud" aria-hidden="true"></i><span>Weather</span><kbd>02</kbd></button>
         <button class="nav-link" type="button" data-page-target="charging"><i class="fa-solid fa-download" aria-hidden="true"></i><span>Charging</span><kbd>03</kbd></button>
@@ -68,14 +69,65 @@
         <button class="nav-link" type="button" data-page-target="users"><i class="fa-solid fa-users" aria-hidden="true"></i><span>Users</span><kbd>08</kbd></button>
         <button class="nav-link" type="button" data-page-target="firmware" id="firmware-nav" hidden><i class="fa-solid fa-microchip" aria-hidden="true"></i><span>Firmware</span><kbd>09</kbd></button>
         <button class="nav-link" type="button" data-page-target="terminal" id="terminal-nav" hidden><i class="fa-solid fa-terminal" aria-hidden="true"></i><span>Terminal</span><kbd>10</kbd></button>
-      </nav>
+        </nav>
+      </div>
       <div class="sidebar-bottom">
+        <div class="sidebar-quick-actions" aria-label="Device actions">
+          <div class="sidebar-quick-action-viewport" id="sidebar-quick-action-viewport">
+            <div class="sidebar-quick-action-track">
+              <button class="sidebar-quick-action learn-more-action" id="sidebar-learn-more-trigger" type="button">
+                <i class="fa-solid fa-qrcode" aria-hidden="true"></i><span>Learn more</span>
+              </button>
+              <button class="sidebar-quick-action restart-action" id="sidebar-restart-trigger" type="button" hidden>
+                <i class="fa-solid fa-power-off" aria-hidden="true"></i><span>Restart/boot</span>
+              </button>
+            </div>
+          </div>
+          <button class="sidebar-quick-action-next" id="sidebar-quick-action-next" type="button" aria-label="Show previous device action" title="Show previous device action">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+        </div>
         <div class="sidebar-status"><span class="status-pulse" id="sidebar-status-dot"></span><span><strong id="sidebar-status-title">Waiting for device</strong><small id="sidebar-status-caption">Trying to reach the board</small></span></div>
         <button class="nav-link settings-link" type="button" data-page-target="settings"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></button>
         <div class="sidebar-footnote">LOCAL DEVICE INTERFACE <span>·</span> v1.0</div>
       </div>
     </aside>
-    <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Close navigation" tabindex="-1"></button>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+    <div class="storage-dialog-backdrop learn-more-dialog-backdrop" id="learn-more-dialog" hidden>
+      <section class="storage-dialog learn-more-dialog" role="dialog" aria-modal="true" aria-labelledby="learn-more-title">
+        <div class="storage-dialog-heading">
+          <div><span class="eyebrow">SIBOS / PROJECT LINKS</span><h3 id="learn-more-title">Learn more</h3><p>Scan a code to open the project's source and shared documentation.</p></div>
+          <button class="icon-button" id="learn-more-close" type="button" aria-label="Close Learn more dialog">×</button>
+        </div>
+        <div class="learn-more-qr-grid">
+          <article class="learn-more-qr-card">
+            <div class="learn-more-qr-art">
+              <img class="learn-more-qr-code" src="/assets/qrcode-github-smooth.svg" alt="GitHub project QR code">
+              <img class="learn-more-qr-logo github-docs-logo" src="/assets/github-docs-icon.svg" alt="" aria-hidden="true">
+            </div>
+            <strong>GitHub</strong><span>Source code and project updates</span>
+          </article>
+          <article class="learn-more-qr-card">
+            <div class="learn-more-qr-art">
+              <img class="learn-more-qr-code" src="/assets/qrcode-gdrive-smooth.svg" alt="Google Drive project QR code">
+              <img class="learn-more-qr-logo google-drive-logo" src="/assets/google-drive-icon.svg" alt="" aria-hidden="true">
+            </div>
+            <strong>Google Drive</strong><span>Project documents and shared files</span>
+          </article>
+        </div>
+        <div class="storage-dialog-footer"><span>SCAN WITH YOUR PHONE CAMERA</span><div class="account-dialog-actions"><button class="action-button action-off" id="learn-more-done" type="button">CLOSE</button></div></div>
+      </section>
+    </div>
+    <div class="storage-dialog-backdrop restart-dialog-backdrop" id="sidebar-restart-dialog" hidden>
+      <section class="storage-dialog restart-dialog" role="dialog" aria-modal="true" aria-labelledby="sidebar-restart-title">
+        <div class="storage-dialog-heading">
+          <div><span class="eyebrow">DEVICE / POWER</span><h3 id="sidebar-restart-title">Restart device?</h3><p>The ESP32-S3 will disconnect briefly while it reboots. Keep the device powered on.</p></div>
+          <button class="icon-button" id="sidebar-restart-close" type="button" aria-label="Close restart dialog">×</button>
+        </div>
+        <p class="restart-dialog-status" id="sidebar-restart-status" role="status" aria-live="polite">The device will restart after you confirm.</p>
+        <div class="storage-dialog-footer"><span>ADMINISTRATOR ACTION</span><div class="account-dialog-actions"><button class="action-button action-off" id="sidebar-restart-cancel" type="button">CANCEL</button><button class="action-button action-danger restart-confirm-button" id="sidebar-restart-confirm" type="button"><i class="fa-solid fa-power-off" aria-hidden="true"></i> RESTART NOW</button></div></div>
+      </section>
+    </div>
     <div class="main-shell">
       <header class="topbar">
         <div class="topbar-heading">
@@ -104,9 +156,9 @@
           </section>
           <div class="section-heading"><div><span class="eyebrow">LIVE CONNECTION</span><h3>Device status</h3></div><span class="refresh-label"><i></i> AUTO REFRESH</span></div>
           <div class="overview-grid">
-            <article class="info-card"><div class="card-topline"><span class="card-icon blue"><svg viewBox="0 0 24 24"><path d="M5 9a11 11 0 0 1 14 0M8 12a6.5 6.5 0 0 1 8 0m-5 4a2 2 0 0 1 2 0m-1 4h.01"/></svg></span><span class="card-kicker">WI-FI STATION</span><span class="state-tag" id="wifi-state-tag">OFFLINE</span></div><strong class="card-main-value" id="wifi-ssid">Not connected</strong><span class="card-description" id="wifi-ip">IP address unavailable</span><div class="card-foot"><span>NETWORK LINK</span><strong id="wifi-state-detail">Waiting for connection</strong></div></article>
-            <article class="info-card"><div class="card-topline"><span class="card-icon violet"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01m4-10h6m-6 10h6"/></svg></span><span class="card-kicker">HTTP SERVER</span><span class="state-tag" id="server-state-tag">WAITING</span></div><strong class="card-main-value" id="server-address">—</strong><span class="card-description" id="server-description">Waiting for Wi-Fi address</span><div class="card-foot"><span>LISTENING PORT</span><strong id="server-port">—</strong></div></article>
-            <article class="info-card output-summary"><div class="card-topline"><span class="card-icon green"><svg viewBox="0 0 24 24"><path d="M12 3v9m0 0 4-4m-4 4L8 8M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="card-kicker">BOARD OUTPUT</span><span class="state-tag" id="output-state-tag">UNKNOWN</span></div><strong class="card-main-value" id="output-state">—</strong><span class="card-description" id="output-pin">BOARD_OPTO_AND_LED · GPIO —</span><div class="card-foot"><span>OUTPUT MODE</span><strong>ACTIVE HIGH</strong></div></article>
+            <article class="info-card"><div class="card-topline"><span class="card-icon blue"><i class="fa-solid fa-wifi" aria-hidden="true"></i></span><span class="card-kicker">WI-FI STATION</span><span class="state-tag" id="wifi-state-tag">OFFLINE</span></div><strong class="card-main-value" id="wifi-ssid">Not connected</strong><span class="card-description" id="wifi-ip">IP address unavailable</span><div class="card-foot"><span>NETWORK LINK</span><strong id="wifi-state-detail">Waiting for connection</strong></div></article>
+            <article class="info-card"><div class="card-topline"><span class="card-icon violet"><i class="fa-solid fa-server" aria-hidden="true"></i></span><span class="card-kicker">HTTP SERVER</span><span class="state-tag" id="server-state-tag">WAITING</span></div><strong class="card-main-value" id="server-address">—</strong><span class="card-description" id="server-description">Waiting for Wi-Fi address</span><div class="card-foot"><span>LISTENING PORT</span><strong id="server-port">—</strong></div></article>
+            <article class="info-card output-summary"><div class="card-topline"><span class="card-icon green" id="board-output-status-icon-wrap"><i id="board-output-status-icon" class="fa-solid fa-plug-circle-minus" aria-hidden="true"></i></span><span class="card-kicker">BOARD OUTPUT</span><span class="state-tag" id="output-state-tag">UNKNOWN</span></div><strong class="card-main-value" id="output-state">—</strong><span class="card-description" id="output-pin">BOARD_OPTO_AND_LED · GPIO —</span><div class="card-foot"><span>OUTPUT MODE</span><strong>ACTIVE HIGH</strong></div></article>
           </div>
           <div class="dashboard-columns">
             <section class="panel output-panel"><div class="panel-heading"><div><span class="eyebrow">HARDWARE CONTROL</span><h3>Contactor + LED output</h3></div><span class="live-indicator" id="output-live-indicator"><i></i> DEVICE LINK</span></div>
@@ -116,17 +168,17 @@
             </section>
             <section class="panel component-panel"><div class="panel-heading"><div><span class="eyebrow">SYSTEM HEALTH</span><h3>Connected components</h3></div><button class="text-button" type="button" data-page-target="settings">Details <span>→</span></button></div>
               <div class="component-list">
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><path d="M5 9a11 11 0 0 1 14 0M8 12a6.5 6.5 0 0 1 8 0m-5 4a2 2 0 0 1 2 0m-1 4h.01"/></svg></span><span class="component-name"><strong>Wi-Fi STA</strong><small>Network connectivity</small></span><span class="component-state" id="component-wifi"><i></i> UNKNOWN</span></div>
+                <div class="component-row"><span class="component-icon"><i class="fa-solid fa-wifi" aria-hidden="true"></i></span><span class="component-name"><strong>Wi-Fi STA</strong><small>Network connectivity</small></span><span class="component-state" id="component-wifi"><i></i> UNKNOWN</span></div>
                 <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></span><span class="component-name"><strong>HTTP server</strong><small>Browser interface</small></span><span class="component-state" id="component-server"><i></i> UNKNOWN</span></div>
                 <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><span class="component-name"><strong>DS3231 RTC</strong><small>Clock · <span data-telemetry-value="rtc.datetime">Time unavailable</span></small></span><span class="component-state state-na" data-device-status="rtc"><i></i> WAITING</span></div>
                 <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8m-8 4h5"/></svg></span><span class="component-name"><strong>INA226</strong><small>Controller rail monitor</small></span><span class="component-state state-na" data-device-status="ina226"><i></i> WAITING</span></div>
                 <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><path d="M3 14c2-5 4-5 6 0s4 5 6 0 4-5 6 0"/></svg></span><span class="component-name"><strong>PZEM-004T</strong><small>AC output monitor</small></span><span class="component-state state-na" data-device-status="pzem004t"><i></i> WAITING</span></div>
                 <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="17" height="10" rx="2"/><path d="M22 10v4M7 10v4m4-4v4"/></svg></span><span class="component-name"><strong>PZEM-017</strong><small>DC battery monitor</small></span><span class="component-state state-na" data-device-status="pzem017"><i></i> WAITING</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="8"/></svg></span><span class="component-name"><strong>ESP32-S3 die sensor</strong><small>Internal silicon temperature</small></span><span class="component-state state-na" data-device-status="mcu_temperature"><i></i> WAITING</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><path d="M8 3v18m8-18v18M8 8h8m-8 8h8M4 12h4m8 0h4"/></svg></span><span class="component-name"><strong>DS18B20</strong><small>External 1-Wire temperature probe</small></span><span class="component-state state-na" data-device-status="ds18b20"><i></i> WAITING</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8v8H8z"/></svg></span><span class="component-name"><strong>NVS Flash</strong><small>Configuration partition</small></span><span class="component-state state-na" data-device-status="nvs"><i></i> WAITING</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h2m2 0h2m-6 4h2m2 0h2m-6 4h6"/></svg></span><span class="component-name"><strong>SD Card</strong><small>SPI3 · FAT filesystem</small></span><span class="component-state state-na" data-device-status="sd"><i></i> WAITING</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h4"/></svg></span><span class="component-name"><strong>LittleFS Flash</strong><small>Reserved 8 MiB partition</small></span><span class="component-state state-na" data-device-status="littlefs"><i></i> WAITING</span></div>
+                <div class="component-row"><span class="component-icon"><svg class="component-chip-icon" viewBox="0 0 10 10" aria-hidden="true"><rect x="2.4" y="2.6" width="5.4" height="5.4" rx=".8"/><path d="M3.9 1v1.6m2.4-1.6v1.6M3.9 8v1.6m2.4-1.6v1.6M.8 4.1h1.6m-1.6 2.4h1.6M7.8 4.1h1.6M7.8 6.5h1.6"/></svg></span><span class="component-name"><strong>ESP32-S3 die sensor</strong><small>Internal silicon temperature</small></span><span class="component-state state-na" data-device-status="mcu_temperature"><i></i> WAITING</span></div>
+                <div class="component-row"><span class="component-icon"><i class="fa-solid fa-temperature-high" aria-hidden="true"></i></span><span class="component-name"><strong>DS18B20</strong><small>External 1-Wire temperature probe</small></span><span class="component-state state-na" data-device-status="ds18b20"><i></i> WAITING</span></div>
+                <div class="component-row"><span class="component-icon"><i class="fa-solid fa-sd-card" aria-hidden="true"></i></span><span class="component-name"><strong>SD Card</strong><small>SPI3 · FAT filesystem</small></span><span class="component-state state-na" data-device-status="sd"><i></i> WAITING</span></div>
+                <div class="component-row"><span class="component-icon"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span><span class="component-name"><strong>LittleFS Flash</strong><small>Reserved 8 MiB partition</small></span><span class="component-state state-na" data-device-status="littlefs"><i></i> WAITING</span></div>
+                <div class="component-row"><span class="component-icon"><i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i></span><span class="component-name"><strong>NVS Flash</strong><small>Configuration partition</small></span><span class="component-state state-na" data-device-status="nvs"><i></i> WAITING</span></div>
               </div>
             </section>
           </div>
@@ -283,9 +335,9 @@
           <section class="panel storage-summary"><div class="storage-icon"><svg viewBox="0 0 24 24"><path d="M4 5h7l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M2 11h20"/></svg></div><div class="storage-summary-copy"><span class="eyebrow">DEVICE STORAGE</span><h3 id="storage-summary-title">Checking storage</h3><p id="storage-summary-description">Browse SD Card and Internal Flash; inspect protected NVS entries with privileged access.</p></div><div class="storage-summary-status"><div class="storage-indicator" id="storage-indicator"><i></i> CHECKING</div><button class="text-button file-action file-action-format" id="file-format-flash-trigger" type="button" title="Format the internal flash storage partition as LittleFS" aria-label="Format internal flash" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 4h10M6 7l1 13h10l1-13M9 10v7m6-7v7"/></svg><span>FORMAT FLASH</span></button></div></section>
           <section class="panel file-browser">
             <div class="file-source-tabs" role="group" aria-label="Storage source">
-              <button class="storage-source active" id="storage-source-sd" data-storage-source="sd" type="button" aria-pressed="true">SD CARD</button>
-              <button class="storage-source" id="storage-source-flash" data-storage-source="flash" type="button" aria-pressed="false">INTERNAL FLASH</button>
-              <button class="storage-source" id="storage-source-nvs" data-storage-source="nvs" type="button" aria-pressed="false">NVS FLASH <small>PRIVILEGED</small></button>
+              <button class="storage-source active" id="storage-source-sd" data-storage-source="sd" type="button" aria-pressed="true"><i class="fa-solid fa-sd-card" aria-hidden="true"></i><span>SD CARD</span></button>
+              <button class="storage-source" id="storage-source-flash" data-storage-source="flash" type="button" aria-pressed="false"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span>INTERNAL FLASH</span></button>
+              <button class="storage-source" id="storage-source-nvs" data-storage-source="nvs" type="button" aria-pressed="false"><i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i><span>NVS FLASH</span><small>PRIVILEGED</small></button>
             </div>
             <div class="file-toolbar">
               <div class="file-path" aria-label="Current storage location">

@@ -1,4 +1,131 @@
+  let sidebarRestartPending = false;
+
+  /* Keep fixed mobile UI aligned with the browser's actually visible viewport.
+   * Mobile Chrome can animate its URL/tab toolbar independently of the layout
+   * viewport; VisualViewport events let the sidebar and its dimming backdrop
+   * follow that animation instead of exposing the page underneath. */
+  function updateMobileVisualViewport() {
+    const viewport = window.visualViewport;
+    const height = viewport ? viewport.height : window.innerHeight;
+    const top = viewport ? viewport.offsetTop : 0;
+    const root = document.documentElement;
+    root.style.setProperty("--mobile-visual-viewport-top",
+      Math.max(0, Math.round(top * 100) / 100) + "px");
+    root.style.setProperty("--mobile-visual-viewport-height",
+      Math.max(1, Math.ceil(height)) + "px");
+  }
+
+  function bindMobileVisualViewport() {
+    let framePending = false;
+    const scheduleUpdate = () => {
+      if (framePending) return;
+      framePending = true;
+      window.requestAnimationFrame(() => {
+        framePending = false;
+        updateMobileVisualViewport();
+      });
+    };
+    updateMobileVisualViewport();
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    window.addEventListener("orientationchange", scheduleUpdate, { passive: true });
+    window.addEventListener("pageshow", scheduleUpdate, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", scheduleUpdate, { passive: true });
+      window.visualViewport.addEventListener("scroll", scheduleUpdate, { passive: true });
+    }
+  }
+
+  function updateSidebarQuickActionControls() {
+    const track = $(".sidebar-quick-action-track");
+    const next = $("#sidebar-quick-action-next");
+    if (!track || !next) return;
+    const visibleActions = Array.from(track.children).filter((item) => !item.hidden);
+    next.hidden = visibleActions.length < 2;
+  }
+
+  function openLearnMoreDialog() {
+    $("#learn-more-dialog").hidden = false;
+    $("#learn-more-close").focus();
+  }
+
+  function closeLearnMoreDialog() {
+    $("#learn-more-dialog").hidden = true;
+    $("#sidebar-learn-more-trigger").focus();
+  }
+
+  function openSidebarRestartDialog() {
+    if (!state.auth.authenticated || !isAdminRole()) return;
+    const status = $("#sidebar-restart-status");
+    status.className = "restart-dialog-status";
+    status.textContent = translateValue("The device will restart after you confirm.");
+    $("#sidebar-restart-confirm").disabled = false;
+    $("#sidebar-restart-cancel").disabled = false;
+    $("#sidebar-restart-close").disabled = false;
+    $("#sidebar-restart-dialog").hidden = false;
+    $("#sidebar-restart-close").focus();
+  }
+
+  function closeSidebarRestartDialog() {
+    if (sidebarRestartPending) return;
+    $("#sidebar-restart-dialog").hidden = true;
+    $("#sidebar-restart-trigger").focus();
+  }
+
+  async function confirmSidebarRestart() {
+    if (sidebarRestartPending || !state.auth.authenticated || !isAdminRole()) return;
+    sidebarRestartPending = true;
+    const status = $("#sidebar-restart-status");
+    const confirm = $("#sidebar-restart-confirm");
+    const cancel = $("#sidebar-restart-cancel");
+    const close = $("#sidebar-restart-close");
+    status.className = "restart-dialog-status pending";
+    status.textContent = translateValue("Sending restart request…");
+    confirm.disabled = true;
+    cancel.disabled = true;
+    close.disabled = true;
+
+    try {
+      const response = await fetch("/api/device/restart", {
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+      });
+      let data = {};
+      try { data = await response.json(); } catch (_) {}
+      if (!response.ok || data.ok !== true) {
+        const reason = data.error === "ota_operation_active"
+          ? "Restart is unavailable while a firmware update is active."
+          : data.error === "administrator_required"
+            ? "Administrator access is required to restart the device."
+            : "Restart request could not be completed.";
+        throw new Error(reason);
+      }
+      status.textContent = translateValue("Restarting now. Keep the device powered on.");
+      status.className = "restart-dialog-status pending";
+    } catch (error) {
+      sidebarRestartPending = false;
+      status.textContent = translateValue(error.message || "Restart request could not be completed.");
+      status.className = "restart-dialog-status error";
+      confirm.disabled = false;
+      cancel.disabled = false;
+      close.disabled = false;
+    }
+  }
+
+  function mountDialogOverlays() {
+    const shell = $("#app-shell");
+    const mainShell = $(".main-shell");
+    if (!shell || !mainShell) return;
+    $$(".storage-dialog-backdrop").forEach((overlay) => {
+      if (overlay.parentElement !== shell || overlay.nextElementSibling !== mainShell) {
+        shell.insertBefore(overlay, mainShell);
+      }
+    });
+  }
+
   function bindEvents() {
+    mountDialogOverlays();
     $("#auth-form").addEventListener("submit", submitAuthentication);
     $("#logout-button").addEventListener("click", logout);
     $("#telemetry-history-load").addEventListener("click", () => refreshTelemetryHistory(true));
@@ -11,7 +138,26 @@
     $$("[data-page-target]").forEach((button) => button.addEventListener("click",() => showPage(button.dataset.pageTarget)));
     $("#menu-button").addEventListener("click",() => $("#sidebar").classList.contains("is-open") ? closeSidebar() : openSidebar());
     $("#sidebar-close").addEventListener("click",closeSidebar);
-    $("#sidebar-backdrop").addEventListener("click",closeSidebar);
+    $("#sidebar-quick-action-next").addEventListener("click",() => {
+      const viewport = $("#sidebar-quick-action-viewport");
+      const atStart = viewport.scrollLeft <= 3;
+      viewport.scrollTo({left: atStart ? viewport.scrollWidth
+                                       : viewport.scrollLeft - viewport.clientWidth,
+                         behavior:"smooth"});
+    });
+    $("#sidebar-learn-more-trigger").addEventListener("click",openLearnMoreDialog);
+    $("#learn-more-close").addEventListener("click",closeLearnMoreDialog);
+    $("#learn-more-done").addEventListener("click",closeLearnMoreDialog);
+    $("#learn-more-dialog").addEventListener("click",(event) => {
+      if (event.target === $("#learn-more-dialog")) closeLearnMoreDialog();
+    });
+    $("#sidebar-restart-trigger").addEventListener("click",openSidebarRestartDialog);
+    $("#sidebar-restart-close").addEventListener("click",closeSidebarRestartDialog);
+    $("#sidebar-restart-cancel").addEventListener("click",closeSidebarRestartDialog);
+    $("#sidebar-restart-confirm").addEventListener("click",confirmSidebarRestart);
+    $("#sidebar-restart-dialog").addEventListener("click",(event) => {
+      if (event.target === $("#sidebar-restart-dialog")) closeSidebarRestartDialog();
+    });
     $("#file-refresh").addEventListener("click",refreshFiles);
     $("#file-new-folder-trigger").addEventListener("click",createStorageFolder);
     $("#file-download-selected-trigger").addEventListener("click",downloadSelectedFiles);
@@ -46,6 +192,7 @@
     $("#member-password-form").addEventListener("submit",updateMemberPassword);
     $("#client-action-submit").addEventListener("click",submitClientAction);
     $("#remembered-session-refresh").addEventListener("click",refreshRememberedSessions);
+    updateSidebarQuickActionControls();
     $("#remembered-revoke-all").addEventListener("click",revokeAllRememberedSessions);
     $("#client-action-close").addEventListener("click",closeClientActionDialog);
     $("#client-action-cancel").addEventListener("click",closeClientActionDialog);
@@ -106,7 +253,10 @@
     });
     document.addEventListener("keydown",(event) => {
       if (event.key !== "Escape") return;
-      if (!$("#account-role-dialog").hidden) closeAccountRoleDialog();
+      if ($("#sidebar").classList.contains("is-open")) closeSidebar();
+      else if (!$("#learn-more-dialog").hidden) closeLearnMoreDialog();
+      else if (!$("#sidebar-restart-dialog").hidden) closeSidebarRestartDialog();
+      else if (!$("#account-role-dialog").hidden) closeAccountRoleDialog();
       else if (!$("#account-delete-dialog").hidden) closeAccountDeleteDialog();
       else if (!$("#member-password-dialog").hidden) closeMemberPasswordDialog();
       else if (!$("#storage-file-dialog").hidden) closeStorageDialog();
@@ -147,6 +297,7 @@
   }
 
   function init() {
+    bindMobileVisualViewport();
     const savedTheme = storageGet("yotta-theme");
     const systemPrefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
     applyTheme(savedTheme || (systemPrefersLight ? "light" : "dark"));

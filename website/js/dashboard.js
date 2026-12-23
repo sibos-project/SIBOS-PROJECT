@@ -36,14 +36,33 @@
   }
 
   function openSidebar() {
-    $("#sidebar").classList.add("is-open");
-    $("#sidebar-backdrop").classList.add("is-visible");
+    const sidebar = $("#sidebar");
+    const backdrop = $("#sidebar-backdrop");
+    const page = $(".main-shell");
+    sidebar.classList.add("is-open");
+    backdrop.classList.add("is-visible");
+    page.inert = true;
+    page.setAttribute("aria-hidden","true");
+    document.body.classList.add("sidebar-open");
     $("#menu-button").setAttribute("aria-expanded","true");
+    const closeButton = $("#sidebar-close");
+    if (closeButton) closeButton.focus({preventScroll:true});
   }
   function closeSidebar() {
-    $("#sidebar").classList.remove("is-open");
-    $("#sidebar-backdrop").classList.remove("is-visible");
+    const sidebar = $("#sidebar");
+    const backdrop = $("#sidebar-backdrop");
+    const page = $(".main-shell");
+    const wasOpen = sidebar.classList.contains("is-open");
+    sidebar.classList.remove("is-open");
+    backdrop.classList.remove("is-visible");
+    backdrop.setAttribute("aria-hidden","true");
+    page.inert = false;
+    page.removeAttribute("aria-hidden");
+    document.body.classList.remove("sidebar-open");
     $("#menu-button").setAttribute("aria-expanded","false");
+    if (wasOpen && window.matchMedia("(max-width: 800px)").matches) {
+      $("#menu-button").focus({preventScroll:true});
+    }
   }
 
   function formatClock() {
@@ -105,6 +124,7 @@
     setLanguageText($("#output-source-state"), "BOOT");
     $("#output-pin").textContent = "BOARD_OPTO_AND_LED · GPIO —";
     setTag($("#output-state-tag"),"UNKNOWN","error");
+    $("#board-output-status-icon").className = "fa-solid fa-plug-circle-minus";
     $("#output-visual").dataset.outputState = "unknown";
     $("#output-visual-label").textContent = "UNKNOWN";
     $("#output-control-title").textContent = "Output unavailable";
@@ -180,6 +200,8 @@
     $("#output-state").textContent = outputOn ? "ON" : "OFF";
     $("#output-pin").textContent = "BOARD_OPTO_AND_LED · GPIO " + gpio;
     setTag($("#output-state-tag"),outputOn ? "OUTPUT HIGH" : "OUTPUT LOW",outputOn ? "online" : "");
+    $("#board-output-status-icon").className = "fa-solid " +
+      (outputOn ? "fa-plug-circle-bolt" : "fa-plug-circle-minus");
     $("#output-visual").dataset.outputState = outputOn ? "on" : "off";
     $("#output-visual-label").textContent = outputOn ? "OUTPUT ON" : "OUTPUT OFF";
     $("#output-control-title").textContent = outputOn ? "Output is active" : "Output is inactive";

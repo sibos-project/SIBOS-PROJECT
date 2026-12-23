@@ -34,6 +34,16 @@
         badge.className = "registered-user-role " + accountRole;
         badge.textContent = translateValue(accountRole.toUpperCase());
 
+        /* The role badge has its own grid column. Each action below occupies
+         * a permanent one-third slot so a missing ROLE action never shifts
+         * CHANGE or DELETE horizontally. */
+        const roleSlot = document.createElement("span");
+        roleSlot.className = "account-action-slot";
+        const changeSlot = document.createElement("span");
+        changeSlot.className = "account-action-slot";
+        const deleteSlot = document.createElement("span");
+        deleteSlot.className = "account-action-slot";
+
         const canManageAccount = accountRole !== "owner" &&
           (isOwnerRole() ||
             (isCoOwnerRole() && accountRole !== "co-owner") ||
@@ -54,7 +64,7 @@
               translateValue("Change account role") + ": " + accountName);
             roleButton.addEventListener("click", () =>
               openAccountRoleDialog(accountName, accountRole));
-            controls.append(roleButton);
+            roleSlot.append(roleButton);
           }
 
           const changePassword = document.createElement("button");
@@ -75,9 +85,14 @@
             translateValue("DELETE") + '</span>';
           deleteButton.setAttribute("aria-label", "Delete account " + accountName);
           deleteButton.addEventListener("click", () => deleteManagedUser(accountName));
-          controls.append(changePassword, deleteButton);
+          changeSlot.append(changePassword);
+          deleteSlot.append(deleteButton);
         }
 
+        if (!roleSlot.hasChildNodes()) roleSlot.classList.add("is-placeholder");
+        if (!changeSlot.hasChildNodes()) changeSlot.classList.add("is-placeholder");
+        if (!deleteSlot.hasChildNodes()) deleteSlot.classList.add("is-placeholder");
+        controls.append(roleSlot, changeSlot, deleteSlot);
         row.append(identity, controls, badge);
         list.append(row);
       });
