@@ -46,6 +46,8 @@ shutil.copytree(ROOT / "assets", OUT / "assets", dirs_exist_ok=True)
 (OUT / "webfonts").mkdir(parents=True)
 shutil.copy2(ROOT / "webfonts/fa-solid-900.woff2",
              OUT / "webfonts/fa-solid-900-v2.woff2")
+shutil.copy2(ROOT / "webfonts/fa-brands-400.woff2",
+             OUT / "webfonts/fa-brands-400.woff2")
 shutil.copy2(ROOT / "webfonts/FONT-AWESOME-LICENSE.txt",
              OUT / "webfonts/FONT-AWESOME-LICENSE.txt")
 

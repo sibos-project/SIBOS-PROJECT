@@ -101,7 +101,6 @@
     setLanguageText($("#client-action-submit"), nudge ? "NOTIFY" : selfRevoke ? "REVOKE SELF" : "REVOKE SESSION");
     $("#client-action-submit").hidden = false;
     $("#client-action-submit").disabled = false;
-    setLanguageText($("#client-action-cancel"), "CANCEL");
     $("#client-action-dialog").hidden = false;
   }
 
@@ -139,7 +138,6 @@
         : "The selected browser session has been revoked.");
       setLanguageText($("#client-action-footnote"), nudge ? "NOTIFICATION SENT" : "ACCESS REVOKED");
       submit.hidden = true;
-      setLanguageText($("#client-action-cancel"), "CLOSE");
       showToast(nudge ? "Visitor notified." : "Client session revoked.");
       await refreshClients();
     } catch (error) {

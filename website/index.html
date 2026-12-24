@@ -115,7 +115,17 @@
             <strong>Google Drive</strong><span>Project documents and shared files</span>
           </article>
         </div>
-        <div class="storage-dialog-footer"><span>SCAN WITH YOUR PHONE CAMERA</span><div class="account-dialog-actions"><button class="action-button action-off" id="learn-more-done" type="button">CLOSE</button></div></div>
+        <div class="storage-dialog-footer learn-more-dialog-footer">
+          <span>SCAN WITH YOUR PHONE CAMERA</span>
+          <div class="learn-more-link-actions">
+            <a class="action-button learn-more-link-button learn-more-source-button" href="https://github.com/nurfaiz-nuh/SIBOS-PROJECT" target="_blank" rel="noopener noreferrer">
+              <i class="fa-brands fa-github" aria-hidden="true"></i><span>VISIT SOURCE</span>
+            </a>
+            <a class="action-button learn-more-link-button learn-more-tutorial-button" href="https://drive.google.com/drive/folders/1xbi_bf5T5MdzvMnK6yaZ0C4VAcgF3Afb" target="_blank" rel="noopener noreferrer">
+              <i class="fa-brands fa-google-drive" aria-hidden="true"></i><span>VISIT TUTORIAL</span>
+            </a>
+          </div>
+        </div>
       </section>
     </div>
     <div class="storage-dialog-backdrop restart-dialog-backdrop" id="sidebar-restart-dialog" hidden>
@@ -125,7 +135,7 @@
           <button class="icon-button" id="sidebar-restart-close" type="button" aria-label="Close restart dialog">×</button>
         </div>
         <p class="restart-dialog-status" id="sidebar-restart-status" role="status" aria-live="polite">The device will restart after you confirm.</p>
-        <div class="storage-dialog-footer"><span>ADMINISTRATOR ACTION</span><div class="account-dialog-actions"><button class="action-button action-off" id="sidebar-restart-cancel" type="button">CANCEL</button><button class="action-button action-danger restart-confirm-button" id="sidebar-restart-confirm" type="button"><i class="fa-solid fa-power-off" aria-hidden="true"></i> RESTART NOW</button></div></div>
+        <div class="storage-dialog-footer"><span>ADMINISTRATOR ACTION</span><div class="account-dialog-actions"><button class="action-button action-danger restart-confirm-button" id="sidebar-restart-confirm" type="button"><i class="fa-solid fa-power-off" aria-hidden="true"></i> RESTART NOW</button></div></div>
       </section>
     </div>
     <div class="main-shell">
@@ -158,7 +168,7 @@
           <div class="overview-grid">
             <article class="info-card"><div class="card-topline"><span class="card-icon blue"><i class="fa-solid fa-wifi" aria-hidden="true"></i></span><span class="card-kicker">WI-FI STATION</span><span class="state-tag" id="wifi-state-tag">OFFLINE</span></div><strong class="card-main-value" id="wifi-ssid">Not connected</strong><span class="card-description" id="wifi-ip">IP address unavailable</span><div class="card-foot"><span>NETWORK LINK</span><strong id="wifi-state-detail">Waiting for connection</strong></div></article>
             <article class="info-card"><div class="card-topline"><span class="card-icon violet"><i class="fa-solid fa-server" aria-hidden="true"></i></span><span class="card-kicker">HTTP SERVER</span><span class="state-tag" id="server-state-tag">WAITING</span></div><strong class="card-main-value" id="server-address">—</strong><span class="card-description" id="server-description">Waiting for Wi-Fi address</span><div class="card-foot"><span>LISTENING PORT</span><strong id="server-port">—</strong></div></article>
-            <article class="info-card output-summary"><div class="card-topline"><span class="card-icon green" id="board-output-status-icon-wrap"><i id="board-output-status-icon" class="fa-solid fa-plug-circle-minus" aria-hidden="true"></i></span><span class="card-kicker">BOARD OUTPUT</span><span class="state-tag" id="output-state-tag">UNKNOWN</span></div><strong class="card-main-value" id="output-state">—</strong><span class="card-description" id="output-pin">BOARD_OPTO_AND_LED · GPIO —</span><div class="card-foot"><span>OUTPUT MODE</span><strong>ACTIVE HIGH</strong></div></article>
+            <article class="info-card output-summary"><div class="card-topline"><span class="card-icon green" id="board-output-status-icon-wrap"><i id="board-output-status-icon" class="iconstica-icon iconstica-bolt-slash" aria-hidden="true"></i></span><span class="card-kicker">BOARD OUTPUT</span><span class="state-tag" id="output-state-tag">UNKNOWN</span></div><strong class="card-main-value" id="output-state">—</strong><span class="card-description" id="output-pin">BOARD_OPTO_AND_LED · GPIO —</span><div class="card-foot"><span>OUTPUT MODE</span><strong>ACTIVE HIGH</strong></div></article>
           </div>
           <div class="dashboard-columns">
             <section class="panel output-panel"><div class="panel-heading"><div><span class="eyebrow">HARDWARE CONTROL</span><h3>Contactor + LED output</h3></div><span class="live-indicator" id="output-live-indicator"><i></i> DEVICE LINK</span></div>
@@ -169,11 +179,11 @@
             <section class="panel component-panel"><div class="panel-heading"><div><span class="eyebrow">SYSTEM HEALTH</span><h3>Connected components</h3></div><button class="text-button" type="button" data-page-target="settings">Details <span>→</span></button></div>
               <div class="component-list">
                 <div class="component-row"><span class="component-icon"><i class="fa-solid fa-wifi" aria-hidden="true"></i></span><span class="component-name"><strong>Wi-Fi STA</strong><small>Network connectivity</small></span><span class="component-state" id="component-wifi"><i></i> UNKNOWN</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></span><span class="component-name"><strong>HTTP server</strong><small>Browser interface</small></span><span class="component-state" id="component-server"><i></i> UNKNOWN</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><span class="component-name"><strong>DS3231 RTC</strong><small>Clock · <span data-telemetry-value="rtc.datetime">Time unavailable</span></small></span><span class="component-state state-na" data-device-status="rtc"><i></i> WAITING</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8m-8 4h5"/></svg></span><span class="component-name"><strong>INA226</strong><small>Controller rail monitor</small></span><span class="component-state state-na" data-device-status="ina226"><i></i> WAITING</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><path d="M3 14c2-5 4-5 6 0s4 5 6 0 4-5 6 0"/></svg></span><span class="component-name"><strong>PZEM-004T</strong><small>AC output monitor</small></span><span class="component-state state-na" data-device-status="pzem004t"><i></i> WAITING</span></div>
-                <div class="component-row"><span class="component-icon"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="17" height="10" rx="2"/><path d="M22 10v4M7 10v4m4-4v4"/></svg></span><span class="component-name"><strong>PZEM-017</strong><small>DC battery monitor</small></span><span class="component-state state-na" data-device-status="pzem017"><i></i> WAITING</span></div>
+                <div class="component-row"><span class="component-icon"><i class="iconstica-icon iconstica-server-line" aria-hidden="true"></i></span><span class="component-name"><strong>HTTP server</strong><small>Browser interface</small></span><span class="component-state" id="component-server"><i></i> UNKNOWN</span></div>
+                <div class="component-row"><span class="component-icon"><i class="fa-regular fa-clock" aria-hidden="true"></i></span><span class="component-name"><strong>DS3231 RTC</strong><small>Clock · <span data-telemetry-value="rtc.datetime">Time unavailable</span></small></span><span class="component-state state-na" data-device-status="rtc"><i></i> WAITING</span></div>
+                <div class="component-row"><span class="component-icon"><i class="fa-solid fa-gauge-simple" aria-hidden="true"></i></span><span class="component-name"><strong>INA226</strong><small>Controller rail monitor</small></span><span class="component-state state-na" data-device-status="ina226"><i></i> WAITING</span></div>
+                <div class="component-row"><span class="component-icon"><i class="fi fi-rr-wave-sine" aria-hidden="true"></i></span><span class="component-name"><strong>PZEM-004T</strong><small>AC output monitor</small></span><span class="component-state state-na" data-device-status="pzem004t"><i></i> WAITING</span></div>
+                <div class="component-row"><span class="component-icon"><i class="fa-solid fa-gauge" aria-hidden="true"></i></span><span class="component-name"><strong>PZEM-017</strong><small>DC battery monitor</small></span><span class="component-state state-na" data-device-status="pzem017"><i></i> WAITING</span></div>
                 <div class="component-row"><span class="component-icon"><svg class="component-chip-icon" viewBox="0 0 10 10" aria-hidden="true"><rect x="2.4" y="2.6" width="5.4" height="5.4" rx=".8"/><path d="M3.9 1v1.6m2.4-1.6v1.6M3.9 8v1.6m2.4-1.6v1.6M.8 4.1h1.6m-1.6 2.4h1.6M7.8 4.1h1.6M7.8 6.5h1.6"/></svg></span><span class="component-name"><strong>ESP32-S3 die sensor</strong><small>Internal silicon temperature</small></span><span class="component-state state-na" data-device-status="mcu_temperature"><i></i> WAITING</span></div>
                 <div class="component-row"><span class="component-icon"><i class="fa-solid fa-temperature-high" aria-hidden="true"></i></span><span class="component-name"><strong>DS18B20</strong><small>External 1-Wire temperature probe</small></span><span class="component-state state-na" data-device-status="ds18b20"><i></i> WAITING</span></div>
                 <div class="component-row"><span class="component-icon"><i class="fa-solid fa-sd-card" aria-hidden="true"></i></span><span class="component-name"><strong>SD Card</strong><small>SPI3 · FAT filesystem</small></span><span class="component-state state-na" data-device-status="sd"><i></i> WAITING</span></div>
@@ -369,7 +379,7 @@
                 <button class="icon-button" id="storage-dialog-close" type="button" aria-label="Close file preview">×</button>
               </div>
               <pre class="storage-dialog-content" id="storage-dialog-content"></pre>
-              <div class="storage-dialog-footer"><span>STORAGE · READ ONLY</span><a class="action-button action-on" id="storage-dialog-download" href="#" download hidden>DOWNLOAD</a><button class="action-button action-off" id="storage-dialog-done" type="button">CLOSE</button></div>
+              <div class="storage-dialog-footer"><span>STORAGE · READ ONLY</span><a class="action-button action-on" id="storage-dialog-download" href="#" download hidden>DOWNLOAD</a></div>
             </section>
           </div>
           <footer class="page-footer"><span>SIBOS SOLAR ENERGY MONITOR</span><span>SD CARD · INTERNAL FLASH · NVS FLASH · ADMIN STORAGE TOOLS</span></footer>
@@ -435,7 +445,7 @@
                   <label>CONFIRM PASSWORD<input id="member-new-confirm" name="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
                 </div>
                 <p class="account-create-feedback" id="member-password-feedback" role="status">All active sessions for this account will be revoked.</p>
-                <div class="storage-dialog-footer"><span>12–128 CHARACTERS · SESSIONS REVOKED</span><div class="account-dialog-actions"><button class="action-button action-off" id="member-password-cancel" type="button">CANCEL</button><button class="action-button action-on" id="member-password-submit" type="submit">UPDATE PASSWORD</button></div></div>
+                <div class="storage-dialog-footer"><span>12–128 CHARACTERS · SESSIONS REVOKED</span><div class="account-dialog-actions"><button class="action-button action-on" id="member-password-submit" type="submit">UPDATE PASSWORD</button></div></div>
               </form>
             </section>
           </div>
@@ -453,7 +463,7 @@
                 </select>
               </label>
               <p class="account-confirm-message" id="account-role-message">Change this account's role?</p>
-              <div class="storage-dialog-footer"><span>SESSIONS REVOKED · SIGN-IN REQUIRED</span><div class="account-dialog-actions"><button class="action-button action-off" id="account-role-cancel" type="button">CANCEL</button><button class="action-button action-on" id="account-role-submit" type="button">CONFIRM</button></div></div>
+              <div class="storage-dialog-footer"><span>SESSIONS REVOKED · SIGN-IN REQUIRED</span><div class="account-dialog-actions"><button class="action-button action-on" id="account-role-submit" type="button">CONFIRM</button></div></div>
             </section>
           </div>
           <div class="storage-dialog-backdrop" id="account-delete-dialog" hidden>
@@ -463,7 +473,7 @@
                 <button class="icon-button" id="account-delete-close" type="button" aria-label="Close delete confirmation">×</button>
               </div>
               <p class="account-confirm-message" id="account-delete-message">This account will be permanently removed. All active sessions will be revoked. This action cannot be undone.</p>
-              <div class="storage-dialog-footer"><span>PERMANENT ACCOUNT DELETION</span><div class="account-dialog-actions"><button class="action-button action-off" id="account-delete-cancel" type="button">CANCEL</button><button class="action-button action-danger" id="account-delete-submit" type="button">DELETE ACCOUNT</button></div></div>
+              <div class="storage-dialog-footer"><span>PERMANENT ACCOUNT DELETION</span><div class="account-dialog-actions"><button class="action-button action-danger" id="account-delete-submit" type="button">DELETE ACCOUNT</button></div></div>
             </section>
           </div>
           <div class="storage-dialog-backdrop" id="client-action-dialog" hidden>
@@ -474,7 +484,7 @@
               </div>
               <p class="client-action-message" id="client-action-message">Send a short sound cue to the selected visitor's login page.</p>
               <div class="client-action-primary"><button class="action-button action-on" id="client-action-submit" type="button">NOTIFY</button></div>
-              <div class="storage-dialog-footer"><span id="client-action-footnote">VISITOR LOGIN PAGE ONLY</span><div class="account-dialog-actions"><button class="action-button action-off" id="client-action-cancel" type="button">CANCEL</button></div></div>
+              <div class="storage-dialog-footer"><span id="client-action-footnote">VISITOR LOGIN PAGE ONLY</span></div>
             </section>
           </div>
           <section class="panel users-table account-security">

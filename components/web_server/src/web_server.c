@@ -598,6 +598,10 @@ extern const uint8_t fa_solid_900_woff2_start[]
     asm("_binary_fa_solid_900_woff2_start");
 extern const uint8_t fa_solid_900_woff2_end[]
     asm("_binary_fa_solid_900_woff2_end");
+extern const uint8_t fa_brands_400_woff2_start[]
+    asm("_binary_fa_brands_400_woff2_start");
+extern const uint8_t fa_brands_400_woff2_end[]
+    asm("_binary_fa_brands_400_woff2_end");
 extern const uint8_t qrcode_github_smooth_svg_start[]
     asm("_binary_qrcode_github_smooth_svg_start");
 extern const uint8_t qrcode_github_smooth_svg_end[]
@@ -774,6 +778,16 @@ static esp_err_t fontawesome_solid_get_handler(httpd_req_t *request)
     return send_embedded_asset(request,
                                fa_solid_900_woff2_start,
                                fa_solid_900_woff2_end,
+                               "font/woff2",
+                               "public, max-age=31536000, immutable", false);
+}
+
+static esp_err_t fontawesome_brands_get_handler(httpd_req_t *request)
+{
+    track_http_client(request);
+    return send_embedded_asset(request,
+                               fa_brands_400_woff2_start,
+                               fa_brands_400_woff2_end,
                                "font/woff2",
                                "public, max-age=31536000, immutable", false);
 }
@@ -3800,6 +3814,12 @@ static esp_err_t http_server_start(void)
         .handler = fontawesome_solid_get_handler,
         .user_ctx = NULL,
     };
+    static const httpd_uri_t fontawesome_brands_uri = {
+        .uri = "/webfonts/fa-brands-400.woff2",
+        .method = HTTP_GET,
+        .handler = fontawesome_brands_get_handler,
+        .user_ctx = NULL,
+    };
     static const httpd_uri_t qrcode_github_uri = {
         .uri = "/assets/qrcode-github-smooth.svg",
         .method = HTTP_GET,
@@ -4046,6 +4066,7 @@ static esp_err_t http_server_start(void)
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &javascript_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &favicon_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &fontawesome_solid_uri);
+    if (error == ESP_OK) error = httpd_register_uri_handler(server, &fontawesome_brands_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &qrcode_github_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &qrcode_gdrive_uri);
     if (error == ESP_OK) error = httpd_register_uri_handler(server, &github_docs_icon_uri);

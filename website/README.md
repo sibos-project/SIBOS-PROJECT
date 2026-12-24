@@ -19,9 +19,13 @@ The browser UI source of truth is this directory:
 - `index.html` — responsive dashboard, page sections and authentication gate.
 - `css/` — ordered CSS sections: `fontawesome.css`, `base-dashboard.css`, `clients-storage.css`, `theme-components.css`, `accounts.css`, `terminal-storage.css` and `weather.css`.
 - `js/` — ordered JavaScript sections: `core.js`, `weather.js`, `dashboard.js`, `storage.js`, `clients.js`, `accounts.js`, `controls-auth.js`, `terminal.js` and `app.js`.
-- `webfonts/` — locally hosted Font Awesome Free Solid webfont and its license. The CSS deliberately includes only the glyph mappings used by this dashboard.
+- `webfonts/` — locally hosted Font Awesome Free Solid and Brands webfonts and their license. The CSS deliberately includes only the Solid glyph mappings used by this dashboard plus the GitHub and Google Drive brand glyphs used by Learn more.
 
-The CSS and JavaScript source files are concatenated by `components/web_server/CMakeLists.txt` during CMake configuration. Firmware embeds and serves one `/css/style.css` bundle and one `/js/app.js` bundle, plus the locally hosted `/webfonts/fa-solid-900-v2.woff2` Font Awesome asset. The QR artwork and its vector center marks in `assets/` are also embedded and served from same-origin `/assets/*.svg` routes for the Learn more dialog. The browser does not depend on an external icon CDN, and the existing same-origin content-security policy remains in place. CMake tracks the source modules, font and SVG files as configure dependencies, so edits are picked up on the next build.
+The CSS and JavaScript source files are concatenated by `components/web_server/CMakeLists.txt` during CMake configuration. Firmware embeds and serves one `/css/style.css` bundle and one `/js/app.js` bundle, plus the locally hosted `/webfonts/fa-solid-900-v2.woff2` and `/webfonts/fa-brands-400.woff2` Font Awesome assets. The QR artwork and its vector center marks in `assets/` are also embedded and served from same-origin `/assets/*.svg` routes for the Learn more dialog. The browser does not depend on an external icon CDN, and the existing same-origin content-security policy remains in place. CMake tracks the source modules, font and SVG files as configure dependencies, so edits are picked up on the next build.
+
+## Icon sources and attribution
+
+The System Health component list uses the Iconstica Server Line icon and Font Awesome Free 7.3.1 clock (Regular), gauge-simple (Solid) and gauge (Solid) icons. The PZEM-004T row uses Flaticon UIcons Regular Rounded Wave-sine, embedded locally in the stylesheet. Attribution: **Wave-sine icon by Flaticon.com (Uicons)** — https://www.flaticon.com/free-icon-font/wave-sine_10489652. The icon is embedded as a local data URI; no external icon CDN is contacted at runtime.
 
 Keep the module order in CMake intact: the CSS order preserves the original cascade, and the JavaScript order preserves the original single IIFE/private scope. The last JavaScript module contains the event binding and initialization entry point.
 

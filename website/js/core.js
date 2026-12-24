@@ -608,6 +608,7 @@
     "CLEAR":"NORMAL","HIGH + LOW":"HIGH + LOW",
     "Close navigation":"Tutup navigasi","Open navigation":"Buka navigasi",
     "Sign out":"Keluar","Learn more":"Pelajari lebih lanjut","Restart/boot":"Nyala/mulai ulang","Restart":"Mulai ulang",
+    "VISIT SOURCE":"KUNJUNGI SUMBER","VISIT TUTORIAL":"KUNJUNGI TUTORIAL",
     "Scan a code to open the project's source and shared documentation.":"Pindai kode untuk membuka sumber proyek dan dokumentasi bersama.",
     "Source code and project updates":"Kode sumber dan pembaruan proyek",
     "Project documents and shared files":"Dokumen proyek dan berkas bersama",

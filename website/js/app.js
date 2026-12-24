@@ -74,7 +74,6 @@
     status.className = "restart-dialog-status";
     status.textContent = translateValue("The device will restart after you confirm.");
     $("#sidebar-restart-confirm").disabled = false;
-    $("#sidebar-restart-cancel").disabled = false;
     $("#sidebar-restart-close").disabled = false;
     $("#sidebar-restart-dialog").hidden = false;
     $("#sidebar-restart-close").focus();
@@ -91,12 +90,10 @@
     sidebarRestartPending = true;
     const status = $("#sidebar-restart-status");
     const confirm = $("#sidebar-restart-confirm");
-    const cancel = $("#sidebar-restart-cancel");
     const close = $("#sidebar-restart-close");
     status.className = "restart-dialog-status pending";
     status.textContent = translateValue("Sending restart request…");
     confirm.disabled = true;
-    cancel.disabled = true;
     close.disabled = true;
 
     try {
@@ -123,7 +120,6 @@
       status.textContent = translateValue(error.message || "Restart request could not be completed.");
       status.className = "restart-dialog-status error";
       confirm.disabled = false;
-      cancel.disabled = false;
       close.disabled = false;
     }
   }
@@ -167,13 +163,11 @@
     updateSidebarQuickActionDirection();
     $("#sidebar-learn-more-trigger").addEventListener("click",openLearnMoreDialog);
     $("#learn-more-close").addEventListener("click",closeLearnMoreDialog);
-    $("#learn-more-done").addEventListener("click",closeLearnMoreDialog);
     $("#learn-more-dialog").addEventListener("click",(event) => {
       if (event.target === $("#learn-more-dialog")) closeLearnMoreDialog();
     });
     $("#sidebar-restart-trigger").addEventListener("click",openSidebarRestartDialog);
     $("#sidebar-restart-close").addEventListener("click",closeSidebarRestartDialog);
-    $("#sidebar-restart-cancel").addEventListener("click",closeSidebarRestartDialog);
     $("#sidebar-restart-confirm").addEventListener("click",confirmSidebarRestart);
     $("#sidebar-restart-dialog").addEventListener("click",(event) => {
       if (event.target === $("#sidebar-restart-dialog")) closeSidebarRestartDialog();
@@ -215,30 +209,25 @@
     updateSidebarQuickActionControls();
     $("#remembered-revoke-all").addEventListener("click",revokeAllRememberedSessions);
     $("#client-action-close").addEventListener("click",closeClientActionDialog);
-    $("#client-action-cancel").addEventListener("click",closeClientActionDialog);
     $("#client-action-dialog").addEventListener("click",(event) => {
       if (event.target === $("#client-action-dialog")) closeClientActionDialog();
     });
     $("#member-password-close").addEventListener("click",closeMemberPasswordDialog);
-    $("#member-password-cancel").addEventListener("click",closeMemberPasswordDialog);
     $("#member-password-dialog").addEventListener("click",(event) => {
       if (event.target === $("#member-password-dialog")) closeMemberPasswordDialog();
     });
     $("#account-role-submit").addEventListener("click",confirmAccountRoleChange);
     $("#account-role-select").addEventListener("change",updateAccountRoleDialogPreview);
     $("#account-role-close").addEventListener("click",closeAccountRoleDialog);
-    $("#account-role-cancel").addEventListener("click",closeAccountRoleDialog);
     $("#account-role-dialog").addEventListener("click",(event) => {
       if (event.target === $("#account-role-dialog")) closeAccountRoleDialog();
     });
     $("#account-delete-submit").addEventListener("click",confirmManagedUserDeletion);
     $("#account-delete-close").addEventListener("click",closeAccountDeleteDialog);
-    $("#account-delete-cancel").addEventListener("click",closeAccountDeleteDialog);
     $("#account-delete-dialog").addEventListener("click",(event) => {
       if (event.target === $("#account-delete-dialog")) closeAccountDeleteDialog();
     });
     $("#storage-dialog-close").addEventListener("click",closeStorageDialog);
-    $("#storage-dialog-done").addEventListener("click",closeStorageDialog);
     $("#storage-file-dialog").addEventListener("click",(event) => {
       if (event.target === $("#storage-file-dialog")) closeStorageDialog();
     });

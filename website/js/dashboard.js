@@ -124,7 +124,7 @@
     setLanguageText($("#output-source-state"), "BOOT");
     $("#output-pin").textContent = "BOARD_OPTO_AND_LED · GPIO —";
     setTag($("#output-state-tag"),"UNKNOWN","error");
-    $("#board-output-status-icon").className = "fa-solid fa-plug-circle-minus";
+    $("#board-output-status-icon").className = "iconstica-icon iconstica-bolt-slash";
     $("#output-visual").dataset.outputState = "unknown";
     $("#output-visual-label").textContent = "UNKNOWN";
     $("#output-control-title").textContent = "Output unavailable";
@@ -200,8 +200,8 @@
     $("#output-state").textContent = outputOn ? "ON" : "OFF";
     $("#output-pin").textContent = "BOARD_OPTO_AND_LED · GPIO " + gpio;
     setTag($("#output-state-tag"),outputOn ? "OUTPUT HIGH" : "OUTPUT LOW",outputOn ? "online" : "");
-    $("#board-output-status-icon").className = "fa-solid " +
-      (outputOn ? "fa-plug-circle-bolt" : "fa-plug-circle-minus");
+    $("#board-output-status-icon").className = "iconstica-icon " +
+      (outputOn ? "iconstica-bolt" : "iconstica-bolt-slash");
     $("#output-visual").dataset.outputState = outputOn ? "on" : "off";
     $("#output-visual-label").textContent = outputOn ? "OUTPUT ON" : "OUTPUT OFF";
     $("#output-control-title").textContent = outputOn ? "Output is active" : "Output is inactive";

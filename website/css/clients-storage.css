@@ -112,6 +112,8 @@ html[data-theme="light"] .welcome-chip-label .device-live-dot{background:#16876e
 .storage-dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding-bottom:14px;border-bottom:1px solid var(--border)}
 .storage-dialog-heading h3{margin:4px 0 3px;font-size:17px;font-weight:760;overflow-wrap:anywhere}
 .storage-dialog-heading p{margin:0;color:var(--muted);font-size:9px;overflow-wrap:anywhere}
+.storage-dialog-heading>.icon-button{color:#fff;background:#e11d48;border-color:#e11d48}
+.storage-dialog-heading>.icon-button:hover{color:#fff;background:#be123c;border-color:#be123c}
 .storage-dialog-content{min-height:100px;max-height:52vh;margin:15px 0;padding:14px;overflow:auto;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
 .storage-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--border)}
 .storage-dialog-footer>span{color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.1em}
@@ -146,7 +148,7 @@ html[data-theme="light"] .welcome-chip-label .device-live-dot{background:#16876e
  .account-create-actions{align-items:flex-start;flex-direction:column}
  .account-create-actions .action-button{width:100%}
  .client-action-dialog .storage-dialog-footer{align-items:stretch;flex-direction:column}
- .client-action-dialog .account-dialog-actions,.client-action-dialog .action-button{width:100%}
+ .client-action-dialog .action-button{width:100%}
 }
 
 /* Keep role-gated navigation hidden despite the flex navigation rule. */
