@@ -453,6 +453,47 @@ html[data-theme="light"] .weather-hourly-rain-panel {
   opacity:.75;
   vector-effect:non-scaling-stroke;
 }
+.weather-trend-y-axis {
+  position:absolute;
+  z-index:2;
+  top:0;
+  left:0;
+  display:block;
+  max-width:none;
+  overflow:hidden;
+  height:250px;
+  pointer-events:none;
+}
+.weather-trend-axis-ticks {
+  fill:none;
+  stroke:var(--muted);
+  stroke-width:1.2;
+  stroke-linecap:square;
+  opacity:.9;
+  vector-effect:non-scaling-stroke;
+}
+.weather-trend-axis-label {
+  fill:var(--muted);
+  stroke:none;
+  font-size:8px;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
+.weather-trend-axis-title {
+  fill:var(--muted);
+  stroke:none;
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.7px;
+}
+.weather-trend-x-axis-title {
+  margin:4px 18px 0 53px;
+  color:var(--muted);
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.7px;
+  text-align:center;
+}
 .weather-trend-line {
   fill:none;
   stroke-width:2.3;
@@ -485,7 +526,7 @@ html[data-theme="light"] .weather-hourly-rain-panel {
   display:grid;
   align-items:start;
   gap:0;
-  margin:0 18px;
+  margin:0 18px 0 53px;
   padding:5px 0 0;
   color:var(--muted);
   font-size:8px;
@@ -528,6 +569,7 @@ html[data-theme="light"] .weather-hourly-rain-panel {
   .weather-chart-arrow { width:27px; height:26px; }
   .weather-trend-plot { height:220px; margin:0 12px; }
   .weather-trend-plot svg { height:250px; }
-  .weather-trend-date-axis { margin:0 13px; font-size:7px; }
+  .weather-trend-date-axis { margin:0 13px 0 48px; font-size:7px; }
+  .weather-trend-x-axis-title { margin:4px 13px 0 48px; }
   .weather-trend-note { margin:8px 12px 12px; }
 }

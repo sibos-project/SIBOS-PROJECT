@@ -12,6 +12,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 #define TAG "ui_theme"
 #define UI_THEME_PAGE_ROOT_LIMIT 12U
@@ -51,6 +52,9 @@ static uint32_t s_walk_processed_objects;
 #endif
 
 static ui_theme_mode_t s_mode = UI_THEME_INITIAL_MODE;
+/* Mode whose colors are currently stored in the object styles being walked. */
+static ui_theme_mode_t s_refresh_source_mode = UI_THEME_INITIAL_MODE;
+static bool s_theme_transition_pending;
 
 static void theme_load_saved_mode(void)
 {
@@ -126,10 +130,9 @@ typedef enum {
  * Light mode uses the requested pastel green-to-cyan pair. Semantic green
  * status colors also have darker light-theme variants for contrast on white.
  *
- * IMPORTANT: Every color across both palettes must remain unique after
- * RGB565 quantization. remap_palette_color() compares lv_color_t values,
- * which are only 16 bits in this project; distinct RGB888 values can compare
- * equal after quantization and cause an unrelated palette entry to be chosen.
+ * The refresh walker preserves semantic roles when destination colors collide
+ * after RGB565 quantization. The source palette should still keep distinct
+ * semantic colors separate wherever the display can represent that difference.
  */
 static const uint32_t s_dark_palette[THEME_COLOR_COUNT] = {
     UI_COLOR_BACKGROUND, /* background */
@@ -205,19 +208,220 @@ static void apply_default_lvgl_theme(void)
 #endif
 }
 
-static bool remap_palette_color(lv_color_t source, lv_color_t *target)
-{
-    for (size_t i = 0; i < THEME_COLOR_COUNT; ++i) {
-        const lv_color_t dark_color = lv_color_hex(s_dark_palette[i]);
-        const lv_color_t light_color = lv_color_hex(s_light_palette[i]);
+/*
+ * RGB565 cannot always identify a palette role: the physical light palette
+ * intentionally gives PANEL and CARD the same near-white value. Preserve the
+ * role for any object style whose destination color is shared by palette
+ * entries, so the next theme change can restore the correct dark color.
+ */
+typedef enum {
+    THEME_STYLE_COLOR_BACKGROUND = 0,
+    THEME_STYLE_COLOR_BACKGROUND_GRADIENT,
+    THEME_STYLE_COLOR_TEXT,
+    THEME_STYLE_COLOR_IMAGE_RECOLOR,
+    THEME_STYLE_COLOR_BORDER,
+    THEME_STYLE_COLOR_LINE
+} theme_style_color_property_t;
 
-        if (lv_color_eq(source, dark_color) || lv_color_eq(source, light_color)) {
-            *target = theme_color_for((theme_color_index_t)i);
-            return true;
+typedef struct theme_color_role_entry {
+    lv_part_t part;
+    theme_style_color_property_t property;
+    theme_color_index_t role;
+    struct theme_color_role_entry *next;
+} theme_color_role_entry_t;
+
+typedef struct theme_object_role_cache {
+    lv_obj_t *object;
+    theme_color_role_entry_t *entries;
+    struct theme_object_role_cache *next;
+} theme_object_role_cache_t;
+
+static theme_object_role_cache_t *s_object_role_cache;
+
+static const uint32_t *theme_palette_for_mode(ui_theme_mode_t mode);
+
+static void theme_object_role_cache_delete_cb(lv_event_t *event)
+{
+    if (lv_event_get_code(event) != LV_EVENT_DELETE) return;
+
+    theme_object_role_cache_t *cache =
+        (theme_object_role_cache_t *)lv_event_get_user_data(event);
+    if (cache == NULL) return;
+
+    theme_object_role_cache_t **link = &s_object_role_cache;
+    while (*link != NULL && *link != cache) link = &(*link)->next;
+    if (*link == cache) *link = cache->next;
+
+    theme_color_role_entry_t *entry = cache->entries;
+    while (entry != NULL) {
+        theme_color_role_entry_t *next = entry->next;
+        free(entry);
+        entry = next;
+    }
+    free(cache);
+}
+
+static theme_object_role_cache_t *theme_object_role_cache_get(
+    lv_obj_t *object, bool create)
+{
+    for (theme_object_role_cache_t *cache = s_object_role_cache;
+         cache != NULL; cache = cache->next) {
+        if (cache->object == object) return cache;
+    }
+    if (!create) return NULL;
+
+    theme_object_role_cache_t *cache =
+        (theme_object_role_cache_t *)calloc(1U, sizeof(*cache));
+    if (cache == NULL) return NULL;
+
+    cache->object = object;
+    cache->next = s_object_role_cache;
+    s_object_role_cache = cache;
+    if (lv_obj_add_event_cb(object, theme_object_role_cache_delete_cb,
+                            LV_EVENT_DELETE, cache) == NULL) {
+        s_object_role_cache = cache->next;
+        free(cache);
+        return NULL;
+    }
+    return cache;
+}
+
+static bool theme_object_role_cache_find(
+    lv_obj_t *object, lv_part_t part,
+    theme_style_color_property_t property, lv_color_t source,
+    theme_color_index_t *role)
+{
+    theme_object_role_cache_t *cache =
+        theme_object_role_cache_get(object, false);
+    if (cache == NULL) return false;
+
+    const uint32_t *source_palette =
+        theme_palette_for_mode(s_refresh_source_mode);
+    const uint32_t *target_palette = theme_palette_for_mode(s_mode);
+    theme_color_role_entry_t **link = &cache->entries;
+    while (*link != NULL) {
+        theme_color_role_entry_t *entry = *link;
+        if (entry->part == part && entry->property == property) {
+            /* During a batched refresh, styles may be in either palette. */
+            const bool matches_source =
+                lv_color_eq(source, lv_color_hex(source_palette[entry->role]));
+            const bool matches_target =
+                lv_color_eq(source, lv_color_hex(target_palette[entry->role]));
+            if (matches_source || matches_target) {
+                *role = entry->role;
+                return true;
+            }
+            /* Discard stale metadata if another subsystem changed this style. */
+            *link = entry->next;
+            free(entry);
+            return false;
+        }
+        link = &entry->next;
+    }
+    return false;
+}
+
+static void theme_object_role_cache_store(
+    lv_obj_t *object, lv_part_t part,
+    theme_style_color_property_t property, theme_color_index_t role)
+{
+    theme_object_role_cache_t *cache =
+        theme_object_role_cache_get(object, true);
+    if (cache == NULL) {
+        ESP_LOGW(TAG,
+                 "Could not retain theme color role: object cache allocation failed");
+        return;
+    }
+
+    for (theme_color_role_entry_t *entry = cache->entries;
+         entry != NULL; entry = entry->next) {
+        if (entry->part == part && entry->property == property) {
+            entry->role = role;
+            return;
         }
     }
 
+    theme_color_role_entry_t *entry =
+        (theme_color_role_entry_t *)malloc(sizeof(*entry));
+    if (entry == NULL) {
+        ESP_LOGW(TAG,
+                 "Could not retain theme color role: entry allocation failed");
+        return;
+    }
+    entry->part = part;
+    entry->property = property;
+    entry->role = role;
+    entry->next = cache->entries;
+    cache->entries = entry;
+}
+
+static const uint32_t *theme_palette_for_mode(ui_theme_mode_t mode)
+{
+    return mode == UI_THEME_MODE_DARK ? s_dark_palette : s_light_palette;
+}
+
+static bool theme_palette_role_is_ambiguous(
+    ui_theme_mode_t mode, theme_color_index_t role)
+{
+    const uint32_t *palette = theme_palette_for_mode(mode);
+    const lv_color_t color = lv_color_hex(palette[role]);
+    for (size_t i = 0U; i < THEME_COLOR_COUNT; ++i) {
+        if (i != (size_t)role &&
+            lv_color_eq(color, lv_color_hex(palette[i]))) {
+            return true;
+        }
+    }
     return false;
+}
+
+static bool remap_palette_color(
+    lv_obj_t *object, lv_part_t part,
+    theme_style_color_property_t property,
+    lv_color_t source, lv_color_t *target)
+{
+    theme_color_index_t role;
+
+    /* A cached role takes priority after two palette entries share one color. */
+    if (theme_object_role_cache_find(object, part, property, source, &role)) {
+        *target = theme_color_for(role);
+        return true;
+    }
+
+    const uint32_t *source_palette =
+        theme_palette_for_mode(s_refresh_source_mode);
+    bool matched = false;
+
+    /* Prefer the palette active before this refresh; its colors retain identity. */
+    for (size_t i = 0U; i < THEME_COLOR_COUNT; ++i) {
+        if (lv_color_eq(source, lv_color_hex(source_palette[i]))) {
+            role = (theme_color_index_t)i;
+            matched = true;
+            break;
+        }
+    }
+
+    /* Also accept fixed colors authored from the opposite palette. */
+    if (!matched) {
+        const ui_theme_mode_t other_mode =
+            s_refresh_source_mode == UI_THEME_MODE_DARK
+                ? UI_THEME_MODE_LIGHT : UI_THEME_MODE_DARK;
+        const uint32_t *other_palette = theme_palette_for_mode(other_mode);
+        for (size_t i = 0U; i < THEME_COLOR_COUNT; ++i) {
+            if (lv_color_eq(source, lv_color_hex(other_palette[i]))) {
+                role = (theme_color_index_t)i;
+                matched = true;
+                break;
+            }
+        }
+    }
+
+    if (!matched) return false;
+
+    *target = theme_color_for(role);
+    if (theme_palette_role_is_ambiguous(s_mode, role)) {
+        theme_object_role_cache_store(object, part, property, role);
+    }
+    return true;
 }
 
 static void refresh_object_part(lv_obj_t *obj, lv_part_t part)
@@ -226,18 +430,23 @@ static void refresh_object_part(lv_obj_t *obj, lv_part_t part)
 
     lv_color_t current = lv_obj_get_style_bg_color(obj, part);
     if (lv_obj_get_style_bg_opa(obj, part) > LV_OPA_MIN &&
-        remap_palette_color(current, &mapped) && !lv_color_eq(current, mapped)) {
+        remap_palette_color(obj, part, THEME_STYLE_COLOR_BACKGROUND,
+                            current, &mapped) &&
+        !lv_color_eq(current, mapped)) {
         lv_obj_set_style_bg_color(obj, mapped, part);
     }
 
     /* Gradient colors are palette-backed too, so mode changes update both stops. */
     current = lv_obj_get_style_bg_grad_color(obj, part);
-    if (remap_palette_color(current, &mapped) && !lv_color_eq(current, mapped)) {
+    if (remap_palette_color(obj, part, THEME_STYLE_COLOR_BACKGROUND_GRADIENT,
+                            current, &mapped) &&
+        !lv_color_eq(current, mapped)) {
         lv_obj_set_style_bg_grad_color(obj, mapped, part);
     }
 
     current = lv_obj_get_style_text_color(obj, part);
-    if (remap_palette_color(current, &mapped) && !lv_color_eq(current, mapped)) {
+    if (remap_palette_color(obj, part, THEME_STYLE_COLOR_TEXT, current, &mapped) &&
+        !lv_color_eq(current, mapped)) {
         lv_obj_set_style_text_color(obj, mapped, part);
     }
 
@@ -245,19 +454,24 @@ static void refresh_object_part(lv_obj_t *obj, lv_part_t part)
      * with the active palette just like object backgrounds and text. */
     current = lv_obj_get_style_image_recolor(obj, part);
     if (lv_obj_get_style_image_recolor_opa(obj, part) > LV_OPA_MIN &&
-        remap_palette_color(current, &mapped) && !lv_color_eq(current, mapped)) {
+        remap_palette_color(obj, part, THEME_STYLE_COLOR_IMAGE_RECOLOR, current, &mapped) &&
+        !lv_color_eq(current, mapped)) {
         lv_obj_set_style_image_recolor(obj, mapped, part);
     }
 
     current = lv_obj_get_style_border_color(obj, part);
     if (lv_obj_get_style_border_width(obj, part) > 0 &&
-        remap_palette_color(current, &mapped) && !lv_color_eq(current, mapped)) {
+        remap_palette_color(obj, part, THEME_STYLE_COLOR_BORDER,
+                            current, &mapped) &&
+        !lv_color_eq(current, mapped)) {
         lv_obj_set_style_border_color(obj, mapped, part);
     }
 
     current = lv_obj_get_style_line_color(obj, part);
     if (lv_obj_get_style_line_width(obj, part) > 0 &&
-        remap_palette_color(current, &mapped) && !lv_color_eq(current, mapped)) {
+        remap_palette_color(obj, part, THEME_STYLE_COLOR_LINE,
+                            current, &mapped) &&
+        !lv_color_eq(current, mapped)) {
         lv_obj_set_style_line_color(obj, mapped, part);
     }
 }
@@ -503,6 +717,8 @@ static void theme_refresh_timer_cb(lv_timer_t *timer)
             (uint32_t)(lv_tick_get() - s_walk_started_tick);
         s_refresh_timer = NULL;
         lv_timer_delete(timer);
+        s_refresh_source_mode = s_mode;
+        s_theme_transition_pending = false;
         ESP_LOGI(TAG,
                  "Palette refresh complete: objects=%lu generation=%lu duration=%lu ms",
                  (unsigned long)s_walk_processed_objects,
@@ -523,13 +739,19 @@ static void theme_refresh_schedule(void)
     theme_walk_push(lv_display_get_layer_top(s_display));
     theme_walk_push(lv_display_get_screen_active(s_display));
 
-    if (s_refresh_stack_depth == 0U) return;
+    if (s_refresh_stack_depth == 0U) {
+        s_refresh_source_mode = s_mode;
+        s_theme_transition_pending = false;
+        return;
+    }
 
     s_refresh_timer = lv_timer_create(
         theme_refresh_timer_cb, UI_THEME_REFRESH_TIMER_MS, NULL);
     if (s_refresh_timer == NULL) {
         ESP_LOGE(TAG, "Could not create the incremental palette refresh timer");
         theme_walk_cancel();
+        s_refresh_source_mode = s_mode;
+        s_theme_transition_pending = false;
         return;
     }
     lv_timer_ready(s_refresh_timer);
@@ -541,6 +763,8 @@ void ui_theme_init(lv_display_t *display)
     s_display = display;
     s_mode = UI_THEME_INITIAL_MODE;
     theme_load_saved_mode();
+    s_refresh_source_mode = s_mode;
+    s_theme_transition_pending = false;
     s_theme_generation = 1U;
     s_walk_generation = 0U;
     s_walk_processed_objects = 0U;
@@ -588,6 +812,8 @@ void ui_theme_set_mode(ui_theme_mode_t mode)
     }
 
     if (s_mode == mode) return;
+    s_refresh_source_mode = s_mode;
+    s_theme_transition_pending = true;
     s_mode = mode;
     theme_save_mode(mode);
     ++s_theme_generation;
@@ -623,6 +849,59 @@ lv_color_t ui_theme_get_color(ui_theme_color_t color)
     return theme_color_for((theme_color_index_t)color);
 }
 
+static theme_color_index_t theme_color_role_from_public(ui_theme_color_t color)
+{
+    if (color == UI_THEME_COLOR_BACKGROUND_MUTED) {
+        return THEME_COLOR_BACKGROUND_MUTED;
+    }
+    if (color < UI_THEME_COLOR_BACKGROUND || color > UI_THEME_COLOR_ACCENT) {
+        return THEME_COLOR_TEXT;
+    }
+    return (theme_color_index_t)color;
+}
+
+static void theme_remember_semantic_style_color(
+    lv_obj_t *object, lv_style_selector_t selector,
+    theme_style_color_property_t property, ui_theme_color_t color)
+{
+    if (object == NULL) return;
+
+    const theme_color_index_t role = theme_color_role_from_public(color);
+    if (theme_palette_role_is_ambiguous(s_mode, role)) {
+        theme_object_role_cache_store(object, (lv_part_t)selector, property, role);
+    }
+}
+
+void ui_theme_set_style_bg_color(lv_obj_t *object,
+                                 ui_theme_color_t color,
+                                 lv_style_selector_t selector)
+{
+    if (object == NULL) return;
+    lv_obj_set_style_bg_color(object, ui_theme_get_color(color), selector);
+    theme_remember_semantic_style_color(
+        object, selector, THEME_STYLE_COLOR_BACKGROUND, color);
+}
+
+void ui_theme_set_style_text_color(lv_obj_t *object,
+                                   ui_theme_color_t color,
+                                   lv_style_selector_t selector)
+{
+    if (object == NULL) return;
+    lv_obj_set_style_text_color(object, ui_theme_get_color(color), selector);
+    theme_remember_semantic_style_color(
+        object, selector, THEME_STYLE_COLOR_TEXT, color);
+}
+
+void ui_theme_set_style_image_recolor(lv_obj_t *object,
+                                      ui_theme_color_t color,
+                                      lv_style_selector_t selector)
+{
+    if (object == NULL) return;
+    lv_obj_set_style_image_recolor(object, ui_theme_get_color(color), selector);
+    theme_remember_semantic_style_color(
+        object, selector, THEME_STYLE_COLOR_IMAGE_RECOLOR, color);
+}
+
 void ui_theme_apply_gradient(lv_obj_t *obj,
                              ui_theme_gradient_t gradient,
                              lv_style_selector_t selector)
@@ -656,6 +935,9 @@ void ui_theme_apply_gradient(lv_obj_t *obj,
 
 void ui_theme_refresh(void)
 {
+    /* Only a mode-change refresh needs the previous palette as its source. */
+    if (!s_theme_transition_pending) s_refresh_source_mode = s_mode;
+
     if (s_display == NULL) {
         s_display = lv_display_get_default();
     }

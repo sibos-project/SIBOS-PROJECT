@@ -11,6 +11,7 @@
   const WEATHER_CHART_WINDOW_HOURS = 15 * 24;
   const WEATHER_CHART_WINDOW_DAYS = WEATHER_CHART_WINDOW_HOURS / 24;
   const WEATHER_CHART_HEIGHT = 250;
+  const WEATHER_CHART_AXIS_GUTTER = 36;
   const WEATHER_CHART_PLOT_TOP = 15;
   const WEATHER_CHART_PLOT_BOTTOM = 218;
   const WEATHER_CHART_INSET = 40;
@@ -494,7 +495,9 @@
       WEATHER_CHART_WINDOW_DAYS, dates.length - firstDay);
     if (dayCount <= 0) return;
 
-    const width = Math.max(1, viewport.clientWidth || weatherChartState.viewportWidth || 900);
+    const width = Math.max(1,
+      (viewport.clientWidth || weatherChartState.viewportWidth || 900) -
+        WEATHER_CHART_AXIS_GUTTER);
     /* A compact MM/DD label fits comfortably in a 60px day cell. */
     let tickCount = Math.min(15, Math.floor(width / 60));
     if (tickCount % 2 === 0) tickCount -= 1;
@@ -553,14 +556,16 @@
   function weatherChartRender() {
     const viewport = $("#weather-trend-viewport");
     const svg = $("#weather-trend-svg");
+    const yAxisSvg = $("#weather-trend-y-axis");
     if (!viewport || !svg) return;
 
     const hourly = weatherChartState.hourly;
     const times = hourly && Array.isArray(hourly.time) ? hourly.time : [];
     const totalPoints = times.length;
     const viewportWidth = Math.max(240, Math.round(viewport.clientWidth || 900));
-    const step = viewportWidth / WEATHER_CHART_WINDOW_HOURS;
-    const fullWidth = Math.max(viewportWidth, step * Math.max(1, totalPoints));
+    const plotWidth = Math.max(160, viewportWidth - WEATHER_CHART_AXIS_GUTTER);
+    const step = plotWidth / WEATHER_CHART_WINDOW_HOURS;
+    const fullWidth = Math.max(plotWidth, step * Math.max(1, totalPoints));
     weatherChartState.viewportWidth = viewportWidth;
     weatherChartState.step = step;
 
@@ -568,6 +573,16 @@
     svg.setAttribute("viewBox", "0 0 " + fullWidth.toFixed(2) + " " + WEATHER_CHART_HEIGHT);
     svg.style.width = fullWidth.toFixed(2) + "px";
     svg.style.height = WEATHER_CHART_HEIGHT + "px";
+    svg.style.left = WEATHER_CHART_AXIS_GUTTER + "px";
+
+    if (yAxisSvg) {
+      yAxisSvg.replaceChildren();
+      yAxisSvg.setAttribute(
+        "viewBox", "0 0 " + viewportWidth + " " + WEATHER_CHART_HEIGHT);
+      yAxisSvg.style.width = viewportWidth + "px";
+      yAxisSvg.style.height = WEATHER_CHART_HEIGHT + "px";
+      yAxisSvg.style.left = "0px";
+    }
 
     if (totalPoints >= 2) {
       const namespace = "http://www.w3.org/2000/svg";
@@ -590,6 +605,42 @@
         grid.append(line);
       }
       svg.append(grid);
+
+      if (yAxisSvg) {
+        const yTicks = makeSvg("path");
+        yTicks.setAttribute("class", "weather-trend-axis-ticks");
+        let yTickData = "";
+        const yTickValues = ["100%", "75%", "50%", "25%", "0%"];
+        for (let tick = 0; tick < yTickValues.length; ++tick) {
+          const y = WEATHER_CHART_PLOT_TOP +
+            (WEATHER_CHART_PLOT_BOTTOM - WEATHER_CHART_PLOT_TOP) * tick / 4;
+          yTickData += "M" + WEATHER_CHART_AXIS_GUTTER + " " +
+            y.toFixed(2) + "H" + (WEATHER_CHART_AXIS_GUTTER + 5);
+
+          const value = makeSvg("text");
+          value.setAttribute("class", "weather-trend-axis-label");
+          value.setAttribute("x", String(WEATHER_CHART_AXIS_GUTTER - 6));
+          value.setAttribute("y", y.toFixed(2));
+          value.setAttribute("text-anchor", "end");
+          value.setAttribute("dominant-baseline", "middle");
+          value.textContent = yTickValues[tick];
+          yAxisSvg.append(value);
+        }
+        yTicks.setAttribute("d", yTickData);
+        yAxisSvg.append(yTicks);
+
+        const axisTitle = makeSvg("text");
+        const titleCenterY = (WEATHER_CHART_PLOT_TOP +
+          WEATHER_CHART_PLOT_BOTTOM) / 2;
+        axisTitle.setAttribute("class", "weather-trend-axis-title");
+        axisTitle.setAttribute("x", "9");
+        axisTitle.setAttribute("y", titleCenterY.toFixed(2));
+        axisTitle.setAttribute("text-anchor", "middle");
+        axisTitle.setAttribute("transform", "rotate(-90 9 " +
+          titleCenterY.toFixed(2) + ")");
+        axisTitle.textContent = translateValue("NORMALIZED (%)");
+        yAxisSvg.append(axisTitle);
+      }
 
       WEATHER_CHART_SERIES.forEach(series => {
         const values = hourly[series.key];
@@ -635,8 +686,22 @@
           WEATHER_CHART_PLOT_TOP + "V" + WEATHER_CHART_PLOT_BOTTOM);
         svg.append(today);
       }
+
+      /* Keep the daily axis marks crisp above the data-series strokes. */
+      const xTicks = makeSvg("path");
+      xTicks.setAttribute("class", "weather-trend-axis-ticks");
+      let xTickData = "";
+      for (let point = 0; point < totalPoints; point += 24) {
+        const x = point * step;
+        xTickData += "M" + x.toFixed(2) + " " +
+          (WEATHER_CHART_PLOT_BOTTOM - 5) + "V" + WEATHER_CHART_PLOT_BOTTOM;
+      }
+      xTicks.setAttribute("d", xTickData);
+      svg.append(xTicks);
     }
 
+    const xAxisTitle = $("#weather-trend-x-axis-title");
+    if (xAxisTitle) xAxisTitle.textContent = translateValue("DATE");
     weatherChartUpdatePosition(false);
     weatherChartUpdateEmpty();
   }

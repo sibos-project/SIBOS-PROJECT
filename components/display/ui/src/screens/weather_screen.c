@@ -43,6 +43,12 @@ static lv_obj_t *s_dot, *s_status, *s_current_icon, *s_current_temp;
 static lv_obj_t *s_current_condition, *s_location;
 static lv_obj_t *s_chart_viewport, *s_chart, *s_chart_empty;
 static lv_obj_t *s_chart_today_marker;
+#define W_CHART_Y_AXIS_TICK_COUNT 5U
+#define W_CHART_AXIS_TICK_LENGTH 4
+static lv_obj_t *s_chart_x_axis_ticks[TELEMETRY_WEATHER_DAILY_COUNT];
+static lv_obj_t *s_chart_y_axis_ticks[W_CHART_Y_AXIS_TICK_COUNT];
+static lv_obj_t *s_chart_y_axis_values[W_CHART_Y_AXIS_TICK_COUNT];
+static lv_obj_t *s_chart_x_axis_title;
 static lv_obj_t *s_chart_toggle[W_CHART_SERIES];
 static lv_obj_t *s_chart_toggle_label[W_CHART_SERIES];
 static lv_obj_t *s_chart_day_label[W_CHART_RANGE_COUNT];
@@ -103,7 +109,7 @@ static lv_obj_t *w_card(lv_obj_t *parent, int32_t width, int32_t height)
 {
     lv_obj_t *o = lv_obj_create(parent);
     lv_obj_set_size(o, width, height);
-    lv_obj_set_style_bg_color(o, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(o, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(o, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(o, 1, LV_PART_MAIN);
@@ -542,10 +548,13 @@ static void w_chart_toggle_style(size_t index)
     lv_obj_set_style_border_color(
         s_chart_toggle[index], series_color, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_chart_toggle[index], 1, LV_PART_MAIN);
-    lv_obj_set_style_text_color(
-        s_chart_toggle_label[index],
-        selected ? ui_theme_get_color(UI_THEME_COLOR_CARD) : series_color,
-        LV_PART_MAIN);
+    if (selected) {
+        ui_theme_set_style_text_color(
+            s_chart_toggle_label[index], UI_THEME_COLOR_CARD, LV_PART_MAIN);
+    } else {
+        lv_obj_set_style_text_color(
+            s_chart_toggle_label[index], series_color, LV_PART_MAIN);
+    }
 }
 
 static void w_chart_toggle_event(lv_event_t *event)
@@ -713,6 +722,101 @@ static void w_chart_update_today_marker(void)
     }
 }
 
+static lv_obj_t *w_chart_axis_tick_create(lv_obj_t *parent)
+{
+    lv_obj_t *tick = lv_obj_create(parent);
+    if (tick == NULL) return NULL;
+
+    lv_obj_set_style_bg_color(
+        tick, ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(tick, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_width(tick, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(tick, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(tick, 0, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(tick, 0, LV_PART_MAIN);
+    lv_obj_set_scrollable(tick, false);
+    lv_obj_set_clickable(tick, false);
+    return tick;
+}
+
+static void w_chart_update_axis_ticks(void)
+{
+    if (s_chart == NULL || s_chart_viewport == NULL ||
+        s_chart_series[0] == NULL) {
+        return;
+    }
+
+    const lv_coord_t chart_height = lv_obj_get_content_height(s_chart);
+    if (chart_height <= 0) return;
+
+    /* Daily X ticks move with the 31-day chart through the clipped viewport. */
+    for (size_t day = 0U; day < TELEMETRY_WEATHER_DAILY_COUNT; ++day) {
+        const uint32_t point_id = (uint32_t)day * 24U;
+        if (point_id >= W_CHART_POINTS) break;
+
+        lv_point_t point = {0, 0};
+        lv_chart_get_point_pos_by_id(
+            s_chart, s_chart_series[0], point_id, &point);
+
+        if (s_chart_x_axis_ticks[day] == NULL) {
+            s_chart_x_axis_ticks[day] = w_chart_axis_tick_create(s_chart);
+        }
+        if (s_chart_x_axis_ticks[day] != NULL) {
+            lv_obj_set_size(s_chart_x_axis_ticks[day], 1,
+                            W_CHART_AXIS_TICK_LENGTH);
+            lv_obj_set_pos(
+                s_chart_x_axis_ticks[day], point.x,
+                chart_height - W_CHART_AXIS_TICK_LENGTH);
+        }
+    }
+
+    /* Y ticks stay fixed at the left edge while the X timeline is scrolled. */
+    lv_obj_t *card = lv_obj_get_parent(s_chart_viewport);
+    if (card == NULL) return;
+
+    const lv_coord_t axis_x =
+        lv_obj_get_x(s_chart_viewport) + lv_obj_get_x(s_chart);
+    const lv_coord_t axis_y =
+        lv_obj_get_y(s_chart_viewport) + lv_obj_get_y(s_chart);
+    static const char *const y_axis_values[W_CHART_Y_AXIS_TICK_COUNT] = {
+        "100%", "75%", "50%", "25%", "0%"
+    };
+    if (s_chart_x_axis_title != NULL) {
+        const lv_coord_t title_width = 44;
+        lv_obj_set_pos(
+            s_chart_x_axis_title,
+            lv_obj_get_x(s_chart_viewport) +
+                (lv_obj_get_width(s_chart_viewport) - title_width) / 2,
+            axis_y + chart_height + 1);
+        lv_obj_set_style_text_color(
+            s_chart_x_axis_title, ui_theme_get_color(UI_THEME_COLOR_MUTED),
+            LV_PART_MAIN);
+    }
+    for (size_t index = 0U; index < W_CHART_Y_AXIS_TICK_COUNT; ++index) {
+        if (s_chart_y_axis_ticks[index] == NULL) {
+            s_chart_y_axis_ticks[index] = w_chart_axis_tick_create(card);
+        }
+        if (s_chart_y_axis_ticks[index] == NULL) continue;
+
+        const lv_coord_t y = (lv_coord_t)(
+            ((int32_t)(chart_height - 1) * (int32_t)index) /
+            (int32_t)(W_CHART_Y_AXIS_TICK_COUNT - 1U));
+        lv_obj_set_size(s_chart_y_axis_ticks[index],
+                        W_CHART_AXIS_TICK_LENGTH, 1);
+        lv_obj_set_pos(s_chart_y_axis_ticks[index], axis_x, axis_y + y);
+        if (s_chart_y_axis_values[index] != NULL) {
+            w_text(s_chart_y_axis_values[index], y_axis_values[index]);
+            lv_obj_set_width(s_chart_y_axis_values[index],
+                             axis_x > 2 ? axis_x - 2 : 1);
+            lv_obj_set_pos(
+                s_chart_y_axis_values[index], 0, axis_y + y - 5);
+            lv_obj_set_style_text_color(
+                s_chart_y_axis_values[index],
+                ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+        }
+    }
+}
+
 static void w_chart_set_window(uint8_t window, lv_anim_enable_t animate)
 {
     if (window >= W_CHART_RANGE_COUNT || s_chart_viewport == NULL ||
@@ -735,6 +839,7 @@ static void w_chart_set_window(uint8_t window, lv_anim_enable_t animate)
         lv_obj_set_width(s_chart, chart_width);
     }
     lv_obj_update_layout(s_chart_viewport);
+    w_chart_update_axis_ticks();
 
     const int32_t target_x = w_chart_scroll_for_window(window);
     const int32_t current_x = lv_obj_get_scroll_x(s_chart_viewport);
@@ -853,14 +958,17 @@ static void w_current_create(lv_obj_t *parent)
 }
 static void w_chart_create(lv_obj_t *parent)
 {
-    lv_obj_t *card = w_card(parent, lv_pct(100), 160);
+    lv_obj_t *card = w_card(parent, lv_pct(100), 174);
+    /* Keep the date labels close to the card's lower edge without changing
+     * the normal top/side spacing used by the rest of this card. */
+    lv_obj_set_style_pad_bottom(card, 2, LV_PART_MAIN);
     lv_obj_t *title = w_label(
         card, "30-DAY WEATHER", UI_FONT_SEMIBOLD(10), UI_COLOR_TEXT);
     lv_obj_set_width(title, lv_pct(48));
     lv_obj_align(title, LV_ALIGN_TOP_LEFT, 0, 0);
 
     lv_obj_t *scale_note = w_label(
-        card, "Per-metric normalized scale", UI_FONT_REGULAR(7), UI_COLOR_MUTED);
+        card, "Y: NORMALIZED (%)", UI_FONT_REGULAR(7), UI_COLOR_MUTED);
     lv_obj_set_width(scale_note, lv_pct(52));
     lv_obj_set_style_text_align(
         scale_note, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
@@ -909,8 +1017,8 @@ static void w_chart_create(lv_obj_t *parent)
      * expose exactly the requested date windows.
      */
     s_chart_viewport = lv_obj_create(card);
-    lv_obj_set_size(s_chart_viewport, lv_pct(100), 92);
-    lv_obj_align(s_chart_viewport, LV_ALIGN_BOTTOM_MID, 0, -18);
+    lv_obj_set_size(s_chart_viewport, lv_pct(91), 86);
+    lv_obj_align(s_chart_viewport, LV_ALIGN_BOTTOM_RIGHT, -1, -32);
     lv_obj_set_style_bg_opa(s_chart_viewport, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_chart_viewport, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_chart_viewport, 0, LV_PART_MAIN);
@@ -924,7 +1032,7 @@ static void w_chart_create(lv_obj_t *parent)
     lv_obj_set_scrollbar_mode(s_chart_viewport, LV_SCROLLBAR_MODE_OFF);
 
     s_chart = lv_chart_create(s_chart_viewport);
-    lv_obj_set_height(s_chart, 92);
+    lv_obj_set_height(s_chart, 86);
     lv_obj_align(s_chart, LV_ALIGN_TOP_LEFT, 0, 0);
     lv_obj_set_scrollable(s_chart, false);
     lv_obj_set_clickable(s_chart, true);
@@ -941,9 +1049,8 @@ static void w_chart_create(lv_obj_t *parent)
     lv_obj_set_style_border_width(s_chart, 0, LV_PART_INDICATOR);
     lv_chart_set_point_count(s_chart, W_CHART_POINTS);
     lv_chart_set_axis_range(s_chart, LV_CHART_AXIS_PRIMARY_Y, 0, 1000);
-    lv_chart_set_div_line_count(s_chart, 3, 8);
-    lv_obj_set_style_bg_color(
-        s_chart, ui_theme_get_color(UI_THEME_COLOR_PANEL), LV_PART_MAIN);
+    lv_chart_set_div_line_count(s_chart, 5, 8);
+    ui_theme_set_style_bg_color(s_chart, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_chart, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_chart, 0, LV_PART_MAIN);
     lv_obj_set_style_line_color(
@@ -965,6 +1072,27 @@ static void w_chart_create(lv_obj_t *parent)
         }
     }
 
+    /* Fixed axis labels sit outside the horizontally scrolling data viewport. */
+    s_chart_x_axis_title = w_label(
+        card, "DATE", UI_FONT_REGULAR(8), UI_COLOR_MUTED);
+    lv_obj_set_width(s_chart_x_axis_title, 52);
+    lv_obj_set_height(s_chart_x_axis_title, 10);
+    lv_label_set_long_mode(
+        s_chart_x_axis_title, LV_LABEL_LONG_MODE_CLIP);
+    lv_obj_set_style_text_align(
+        s_chart_x_axis_title, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    ui_language_mark_dynamic_label(s_chart_x_axis_title);
+    for (size_t index = 0U; index < W_CHART_Y_AXIS_TICK_COUNT; ++index) {
+        s_chart_y_axis_values[index] = w_label(
+            card, "", UI_FONT_REGULAR(8), UI_COLOR_MUTED);
+        lv_obj_set_width(s_chart_y_axis_values[index], 30);
+        lv_obj_set_height(s_chart_y_axis_values[index], 10);
+        lv_obj_set_style_text_align(
+            s_chart_y_axis_values[index], LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
+        lv_label_set_long_mode(
+            s_chart_y_axis_values[index], LV_LABEL_LONG_MODE_CLIP);
+    }
+
     /* A bright today boundary makes the default 7+7-day split explicit. */
     s_chart_today_marker = lv_obj_create(s_chart_viewport);
     lv_obj_set_size(s_chart_today_marker, 2, 76);
@@ -981,8 +1109,8 @@ static void w_chart_create(lv_obj_t *parent)
     lv_obj_set_hidden(s_chart_today_marker, true);
 
     lv_obj_t *date_row = lv_obj_create(card);
-    lv_obj_set_size(date_row, lv_pct(100), 12);
-    lv_obj_align(date_row, LV_ALIGN_BOTTOM_LEFT, 0, 0);
+    lv_obj_set_size(date_row, lv_pct(92), 12);
+    lv_obj_align(date_row, LV_ALIGN_BOTTOM_RIGHT, -1, 0);
     lv_obj_set_style_bg_opa(date_row, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(date_row, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(date_row, 0, LV_PART_MAIN);

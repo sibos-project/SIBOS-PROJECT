@@ -73,7 +73,7 @@ static void rtc_editor_refresh_network_time_button(void);
 static void rtc_editor_style_button(lv_obj_t *button)
 {
     lv_obj_set_style_radius(button, 6, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(button, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(button, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(button, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(button, 1, LV_PART_MAIN);
@@ -392,7 +392,7 @@ static lv_obj_t *rtc_editor_create_modal_overlay(lv_coord_t dialog_width,
     lv_obj_t *dialog = lv_obj_create(s_modal_overlay);
     lv_obj_set_size(dialog, dialog_width, dialog_height);
     lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(dialog, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(dialog, ui_theme_get_color(UI_THEME_COLOR_ACCENT), LV_PART_MAIN);
     lv_obj_set_style_border_width(dialog, 1, LV_PART_MAIN);
@@ -464,7 +464,7 @@ static lv_obj_t *rtc_editor_create_roller(lv_obj_t *parent,
     lv_obj_set_style_text_font(roller, UI_FONT_MEDIUM(14), LV_PART_MAIN);
     lv_obj_set_style_text_color(roller, ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
     lv_obj_set_style_text_align(roller, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(roller, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(roller, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(roller, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(roller, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(roller, 1, LV_PART_MAIN);
@@ -674,7 +674,7 @@ static lv_obj_t *rtc_editor_create_date_picker_view(lv_obj_t *parent)
     lv_obj_t *view = lv_obj_create(parent);
     lv_obj_set_size(view, RTC_DATE_CALENDAR_W, RTC_DATE_CALENDAR_H);
     lv_obj_set_pos(view, 9, 34);
-    lv_obj_set_style_bg_color(view, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(view, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(view, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(view, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(view, 1, LV_PART_MAIN);
@@ -1047,7 +1047,7 @@ static void rtc_editor_open_date_popup_event_cb(lv_event_t *event)
     lv_obj_set_size(s_calendar, RTC_DATE_CALENDAR_W, RTC_DATE_CALENDAR_H);
     lv_obj_set_pos(s_calendar, 9, 34);
     lv_obj_set_style_text_font(s_calendar, UI_FONT_REGULAR(8), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(s_calendar, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(s_calendar, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_calendar, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(s_calendar, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(s_calendar, 1, LV_PART_MAIN);
@@ -1059,18 +1059,14 @@ static void rtc_editor_open_date_popup_event_cb(lv_event_t *event)
      */
     lv_obj_t *calendar_buttons = lv_obj_get_child(s_calendar, 0);
     if (calendar_buttons != NULL) {
-        lv_obj_set_style_bg_color(calendar_buttons,
-                                  ui_theme_get_color(UI_THEME_COLOR_CARD),
-                                  LV_PART_MAIN);
+        ui_theme_set_style_bg_color(calendar_buttons, UI_THEME_COLOR_CARD, LV_PART_MAIN);
         lv_obj_set_style_bg_opa(calendar_buttons, LV_OPA_COVER, LV_PART_MAIN);
         lv_obj_set_style_text_color(calendar_buttons,
                                     ui_theme_get_color(UI_THEME_COLOR_TEXT),
                                     LV_PART_MAIN);
         lv_obj_set_style_border_width(calendar_buttons, 0, LV_PART_MAIN);
 
-        lv_obj_set_style_bg_color(calendar_buttons,
-                                  ui_theme_get_color(UI_THEME_COLOR_CARD),
-                                  LV_PART_ITEMS);
+        ui_theme_set_style_bg_color(calendar_buttons, UI_THEME_COLOR_CARD, LV_PART_ITEMS);
         lv_obj_set_style_bg_opa(calendar_buttons, LV_OPA_COVER,
                                 LV_PART_ITEMS);
         lv_obj_set_style_text_color(calendar_buttons,
@@ -1280,7 +1276,7 @@ lv_obj_t *rtc_editor_create(lv_obj_t *parent,
     lv_obj_t *back_button = ui_button_create_cancelable(s_page);
     lv_obj_set_size(back_button, 56, 24);
     lv_obj_set_pos(back_button, 8, 4);
-    lv_obj_set_style_bg_color(back_button, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(back_button, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(back_button, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(back_button, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(back_button, 1, LV_PART_MAIN);

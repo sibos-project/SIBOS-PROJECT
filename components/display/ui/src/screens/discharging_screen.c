@@ -39,7 +39,8 @@ lv_obj_t *discharging_screen_create(lv_obj_t *parent)
     ui_metric_card_create(metrics, "ENERGY", "Wh", &s_energy);
 
     ui_trend_chart_create(page, "Discharging power",
-                          "Power delivered (W)", false, &s_chart);
+                          "Power delivered (W)", "POWER (W)",
+                          false, &s_chart);
     s_created = true;
     return page;
 }

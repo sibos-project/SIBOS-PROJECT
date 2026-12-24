@@ -568,6 +568,113 @@
     }
   }
 
+  function renderHistoryChartAxes(svg, samples, minimum, maximum, metadata) {
+    const fallback = {left:58, right:888, top:25, bottom:211};
+    if (!svg) return fallback;
+
+    const container = svg.parentElement;
+    const width = Math.max(240, Math.round(
+      svg.clientWidth || (container && container.clientWidth) || 900));
+    const height = Math.max(200, Math.round(
+      svg.clientHeight || (container && container.clientHeight) || 254));
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+
+    const plot = {
+      left:Math.min(62, Math.max(42, Math.round(width * 0.14))),
+      right:width - 12,
+      top:18,
+      bottom:height - 40
+    };
+    const plotWidth = plot.right - plot.left;
+    const plotHeight = plot.bottom - plot.top;
+    const axis = svg.querySelector("[data-chart-axis]");
+    const grid = svg.querySelector("[data-chart-grid]");
+    if (grid) {
+      const horizontal = [0, 0.5, 1].map(fraction => {
+        const y = plot.top + plotHeight * fraction;
+        return "M" + plot.left + " " + y.toFixed(1) +
+          "H" + plot.right;
+      });
+      const vertical = [0, 0.25, 0.5, 0.75, 1].map(fraction => {
+        const x = plot.left + plotWidth * fraction;
+        return "M" + x.toFixed(1) + " " + plot.top +
+          "V" + plot.bottom;
+      });
+      grid.setAttribute("d", horizontal.concat(vertical).join(" "));
+    }
+    if (!axis) return plot;
+
+    const namespace = "http://www.w3.org/2000/svg";
+    const makeSvg = name => document.createElementNS(namespace, name);
+    axis.replaceChildren();
+
+    const tickPath = makeSvg("path");
+    tickPath.setAttribute("class", "chart-axis-ticks");
+    let tickData = "";
+
+    if (Number.isFinite(minimum) && Number.isFinite(maximum)) {
+      const yValues = [maximum, (minimum + maximum) / 2, minimum];
+      yValues.forEach((value, index) => {
+        const y = plot.top + plotHeight * index / (yValues.length - 1);
+        tickData += "M" + plot.left + " " + y.toFixed(1) +
+          "H" + (plot.left + 5);
+
+        const label = makeSvg("text");
+        label.setAttribute("class", "chart-axis-label");
+        label.setAttribute("x", String(plot.left - 7));
+        label.setAttribute("y", y.toFixed(1));
+        label.setAttribute("text-anchor", "end");
+        label.setAttribute("dominant-baseline", "middle");
+        label.textContent = Number(value).toFixed(metadata.decimals);
+        axis.append(label);
+      });
+    }
+
+    const xTickFractions = [0, 0.25, 0.5, 0.75, 1];
+    xTickFractions.forEach(fraction => {
+      const x = plot.left + plotWidth * fraction;
+      tickData += "M" + x.toFixed(1) + " " + plot.bottom +
+        "V" + (plot.bottom + 5);
+      if (!Array.isArray(samples) || samples.length === 0) return;
+
+      const index = Math.round((samples.length - 1) * fraction);
+      const label = makeSvg("text");
+      label.setAttribute("class", "chart-axis-label");
+      label.setAttribute("x", x.toFixed(1));
+      label.setAttribute("y", String(plot.bottom + 17));
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("dominant-baseline", "middle");
+      /* Show the chronological position in this chart, not the firmware's
+       * boot-local sequence counter, which can restart after a reboot. */
+      label.textContent = String(index);
+      axis.append(label);
+    });
+
+    tickPath.setAttribute("d", tickData);
+    axis.append(tickPath);
+
+    const yTitle = makeSvg("text");
+    const yTitleCenter = (plot.top + plot.bottom) / 2;
+    yTitle.setAttribute("class", "chart-axis-title");
+    yTitle.setAttribute("x", "11");
+    yTitle.setAttribute("y", yTitleCenter.toFixed(1));
+    yTitle.setAttribute("text-anchor", "middle");
+    yTitle.setAttribute("transform",
+      "rotate(-90 11 " + yTitleCenter.toFixed(1) + ")");
+    yTitle.textContent = translateValue(metadata.title);
+    axis.append(yTitle);
+
+    const xTitle = makeSvg("text");
+    xTitle.setAttribute("class", "chart-axis-title");
+    xTitle.setAttribute("x", String((plot.left + plot.right) / 2));
+    xTitle.setAttribute("y", String(height - 4));
+    xTitle.setAttribute("text-anchor", "middle");
+    xTitle.textContent = translateValue("SAMPLE INDEX");
+    axis.append(xTitle);
+
+    return plot;
+  }
+
   function renderCharts(unavailableLabel) {
     Object.entries(state.history).forEach(([key, samples]) => {
       const line = $('[data-chart-line="' + key + '"]');
@@ -575,6 +682,13 @@
       const empty = $('[data-chart-empty="' + key + '"]');
       const status = $('[data-chart-status="' + key + '"]');
       if (!line) return;
+
+      const svg = line.closest(".chart-placeholder")?.querySelector("svg");
+      const axisMetadata = {
+        "pzem017.voltage_v": {title:"VOLTAGE (V)", decimals:2},
+        "pzem004t.active_power_w": {title:"POWER (W)", decimals:1},
+        "ina226.power_w": {title:"POWER (W)", decimals:1}
+      }[key] || {title:"VALUE", decimals:1};
 
       const drawable = samples.filter((sample) =>
         Number.isFinite(sample.value) &&
@@ -585,6 +699,7 @@
       if (!state.historyAvailable || drawable.length < 2) {
         line.setAttribute("d", "");
         if (area) area.setAttribute("d", "");
+        renderHistoryChartAxes(svg, samples, null, null, axisMetadata);
         if (empty) {
           empty.hidden = false;
           const title = $("strong", empty);
@@ -617,7 +732,12 @@
         max += padding;
       }
       const range = max - min;
+      const plot = renderHistoryChartAxes(svg, samples, min, max, axisMetadata);
       const denominator = Math.max(samples.length - 1, 1);
+      const plotLeft = plot.left;
+      const plotBottom = plot.bottom;
+      const plotWidth = plot.right - plot.left;
+      const plotHeight = plot.bottom - plot.top;
       let penDown = false;
       const path = [];
       const areaPaths = [];
@@ -631,8 +751,8 @@
             .join(" ");
           areaPaths.push(
             "M" + first.x.toFixed(1) + " " + first.y.toFixed(1) + " " +
-            upperEdge + " L" + last.x.toFixed(1) + " 230 L" +
-            first.x.toFixed(1) + " 230 Z"
+            upperEdge + " L" + last.x.toFixed(1) + " " + plotBottom + " L" +
+            first.x.toFixed(1) + " " + plotBottom + " Z"
           );
         }
         segment = [];
@@ -645,8 +765,9 @@
           finishAreaSegment();
           return;
         }
-        const x = (index / denominator) * 900;
-        const y = 230 - ((sample.value - min) / range) * 200;
+        const x = plotLeft + (index / denominator) * plotWidth;
+        const y = plotBottom -
+          ((sample.value - min) / range) * plotHeight;
         path.push((penDown ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1));
         segment.push({ x, y });
         penDown = true;

@@ -279,8 +279,7 @@ static lv_obj_t *create_pull_tab(lv_obj_t *parent)
     lv_obj_set_style_bg_opa(s_pull_tab_canvas, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_pull_tab_canvas, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_pull_tab_canvas, 0, LV_PART_MAIN);
-    lv_obj_set_style_image_recolor(s_pull_tab_canvas,
-                                   ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_image_recolor(s_pull_tab_canvas, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_image_recolor_opa(s_pull_tab_canvas, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_clickable(s_pull_tab_canvas, false);
     lv_obj_set_scrollable(s_pull_tab_canvas, false);
@@ -392,16 +391,14 @@ void status_bar_set_theme(bool dark)
      * visible-tree theme refresh deliberately skips it. Update it
      * explicitly without rebuilding or traversing the LVGL theme. */
     if (s_bar != NULL) {
-        lv_obj_set_style_bg_color(s_bar,
-            ui_theme_get_color(UI_THEME_COLOR_PANEL), LV_PART_MAIN);
+        ui_theme_set_style_bg_color(s_bar, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     }
     if (s_datetime_label != NULL) {
         status_bar_set_text_color_if_changed(s_datetime_label,
             ui_theme_get_color(UI_THEME_COLOR_TEXT));
     }
     if (s_pull_tab_canvas != NULL) {
-        lv_obj_set_style_image_recolor(s_pull_tab_canvas,
-            ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+        ui_theme_set_style_image_recolor(s_pull_tab_canvas, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     }
     if (s_pull_tab_outline != NULL) {
         lv_obj_set_style_image_recolor(s_pull_tab_outline,

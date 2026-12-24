@@ -263,7 +263,7 @@ void ui_metric_card_create(lv_obj_t *parent, const char *title,
 
     card->root = lv_obj_create(parent);
     lv_obj_set_size(card->root, lv_pct(48), 57);
-    lv_obj_set_style_bg_color(card->root, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(card->root, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(card->root, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(card->root, lv_color_hex(UI_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(card->root, 1, LV_PART_MAIN);
@@ -326,13 +326,163 @@ void ui_metric_card_set_energy(ui_metric_card_t *card, bool valid, float energy_
     }
 }
 
+static lv_obj_t *ui_chart_axis_tick_create(lv_obj_t *parent)
+{
+    lv_obj_t *tick = lv_obj_create(parent);
+    if (tick == NULL) return NULL;
+
+    lv_obj_set_style_bg_color(
+        tick, ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(tick, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_border_width(tick, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(tick, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(tick, 0, LV_PART_MAIN);
+    lv_obj_set_style_shadow_width(tick, 0, LV_PART_MAIN);
+    lv_obj_set_scrollable(tick, false);
+    lv_obj_set_clickable(tick, false);
+    return tick;
+}
+
+static lv_obj_t *ui_chart_axis_value_label_create(lv_obj_t *parent,
+                                                       const char *text,
+                                                       lv_coord_t width,
+                                                       lv_text_align_t alignment)
+{
+    lv_obj_t *label = lv_label_create(parent);
+    if (label == NULL) return NULL;
+
+    lv_label_set_text(label, text != NULL ? text : "");
+    lv_obj_set_size(label, width, 10);
+    /* 8 px is the smallest generated Inter face. Avoid NULL (7 px) which
+     * makes LVGL fall back to the much larger default font. */
+    lv_obj_set_style_text_font(label, UI_FONT_REGULAR(8), LV_PART_MAIN);
+    lv_obj_set_style_text_color(
+        label, ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+    lv_obj_set_style_text_align(label, alignment, LV_PART_MAIN);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_CLIP);
+    lv_obj_set_scrollable(label, false);
+    lv_obj_set_clickable(label, false);
+    ui_language_mark_dynamic_label(label);
+    return label;
+}
+
+static void ui_trend_chart_update_axis_labels(ui_trend_chart_t *chart)
+{
+    if (chart == NULL || chart->root == NULL || chart->chart == NULL) return;
+
+    lv_obj_update_layout(chart->root);
+    lv_obj_update_layout(chart->chart);
+    const lv_coord_t width = lv_obj_get_content_width(chart->chart);
+    const lv_coord_t height = lv_obj_get_content_height(chart->chart);
+    const lv_coord_t root_width = lv_obj_get_content_width(chart->root);
+    const lv_coord_t root_height = lv_obj_get_content_height(chart->root);
+    if (width <= 0 || height <= 0 || root_width <= 0 || root_height <= 0) return;
+
+    const lv_coord_t chart_x = lv_obj_get_x(chart->chart);
+    const lv_coord_t chart_y = lv_obj_get_y(chart->chart);
+    const int32_t maximum = chart->axis_range_max_cache > 0
+        ? chart->axis_range_max_cache : 10;
+    const int32_t y_values[UI_TREND_CHART_Y_TICK_COUNT] = {
+        maximum, maximum / 2, 0
+    };
+    static const uint8_t x_sample_indices[UI_TREND_CHART_X_TICK_COUNT] = {
+        0U, 4U, 8U, 12U
+    };
+
+    for (size_t index = 0U; index < UI_TREND_CHART_Y_TICK_COUNT; ++index) {
+        if (chart->y_axis_values[index] == NULL) continue;
+        char value[12];
+        (void)snprintf(value, sizeof(value), "%ld", (long)y_values[index]);
+        label_set_text_if_changed(chart->y_axis_values[index], value);
+
+        const lv_coord_t y = (lv_coord_t)(
+            ((int32_t)height * (int32_t)index) /
+            (int32_t)(UI_TREND_CHART_Y_TICK_COUNT - 1U));
+        lv_coord_t label_y = chart_y + y - 5;
+        if (label_y < 0) label_y = 0;
+        if (label_y + 10 > root_height) label_y = root_height - 10;
+        lv_obj_set_pos(chart->y_axis_values[index], 0, label_y);
+        lv_obj_set_width(chart->y_axis_values[index], chart_x - 3 > 0
+            ? chart_x - 3 : 1);
+    }
+
+    for (size_t index = 0U; index < UI_TREND_CHART_X_TICK_COUNT; ++index) {
+        if (chart->x_axis_values[index] == NULL) continue;
+        char sample_index[4];
+        (void)snprintf(sample_index, sizeof(sample_index), "%u",
+                       (unsigned)x_sample_indices[index]);
+        label_set_text_if_changed(
+            chart->x_axis_values[index], sample_index);
+
+        const lv_coord_t x = (lv_coord_t)(
+            ((int32_t)(width - 1) * (int32_t)x_sample_indices[index]) /
+            (int32_t)(UI_CHART_POINT_COUNT - 1U));
+        lv_coord_t label_x = chart_x + x - 7;
+        if (label_x < 0) label_x = 0;
+        if (label_x + 14 > root_width) label_x = root_width - 14;
+        lv_obj_set_pos(chart->x_axis_values[index], label_x,
+                       chart_y + height + 1);
+    }
+
+    if (chart->y_axis_title != NULL) {
+        lv_obj_set_pos(chart->y_axis_title, 1,
+                       chart_y > 14 ? chart_y - 14 : 0);
+    }
+    if (chart->x_axis_title != NULL) {
+        const lv_coord_t title_width = 68;
+        lv_obj_set_pos(chart->x_axis_title,
+                       chart_x + (width - title_width) / 2,
+                       chart_y + height + 11);
+    }
+}
+
+static void ui_trend_chart_create_axis_ticks(ui_trend_chart_t *chart)
+{
+    if (chart == NULL || chart->chart == NULL || chart->root == NULL) return;
+
+    lv_obj_update_layout(chart->chart);
+    const lv_coord_t width = lv_obj_get_content_width(chart->chart);
+    const lv_coord_t height = lv_obj_get_content_height(chart->chart);
+    if (width <= 0 || height <= 0) return;
+
+    /* Keep every marker inside the chart's bounds so it cannot enlarge the
+     * scrollable content area or shift/clamp the plotted series. */
+    for (size_t index = 0U; index < UI_TREND_CHART_X_TICK_COUNT; ++index) {
+        lv_obj_t *tick = ui_chart_axis_tick_create(chart->chart);
+        chart->x_axis_ticks[index] = tick;
+        if (tick == NULL) continue;
+
+        static const uint8_t x_sample_indices[UI_TREND_CHART_X_TICK_COUNT] = {
+            0U, 4U, 8U, 12U
+        };
+        const lv_coord_t x = (lv_coord_t)(
+            ((int32_t)(width - 1) * (int32_t)x_sample_indices[index]) /
+            (int32_t)(UI_CHART_POINT_COUNT - 1U));
+        lv_obj_set_size(tick, 1, 4);
+        lv_obj_set_pos(tick, x, height - 4);
+    }
+
+    for (size_t index = 0U; index < UI_TREND_CHART_Y_TICK_COUNT; ++index) {
+        lv_obj_t *tick = ui_chart_axis_tick_create(chart->chart);
+        chart->y_axis_ticks[index] = tick;
+        if (tick == NULL) continue;
+
+        const lv_coord_t y = (lv_coord_t)(
+            ((int32_t)(height - 1) * (int32_t)index) /
+            (int32_t)(UI_TREND_CHART_Y_TICK_COUNT - 1U));
+        lv_obj_set_size(tick, 4, 1);
+        lv_obj_set_pos(tick, 0, y);
+    }
+}
+
 void ui_trend_chart_create(lv_obj_t *parent, const char *title,
-                           const char *subtitle, bool with_forecast,
-                           ui_trend_chart_t *chart)
+                           const char *subtitle, const char *y_axis_title,
+                           bool with_forecast, ui_trend_chart_t *chart)
 {
     if (parent == NULL || chart == NULL) return;
     memset(chart, 0, sizeof(*chart));
     chart->has_forecast = with_forecast;
+    chart->axis_range_max_cache = with_forecast ? 100 : 1000;
 
     chart->root = lv_obj_create(parent);
     lv_obj_set_size(chart->root, lv_pct(100), 126);
@@ -355,8 +505,11 @@ void ui_trend_chart_create(lv_obj_t *parent, const char *title,
     lv_obj_align(subtitle_label, LV_ALIGN_TOP_RIGHT, -1, 1);
 
     chart->chart = lv_chart_create(chart->root);
-    lv_obj_set_size(chart->chart, lv_pct(100), 88);
-    lv_obj_align(chart->chart, LV_ALIGN_BOTTOM_MID, 0, -1);
+    lv_obj_set_size(chart->chart, lv_pct(90), 62);
+    lv_obj_align(chart->chart, LV_ALIGN_BOTTOM_RIGHT, -1, -23);
+    lv_obj_set_scrollable(chart->chart, false);
+    lv_obj_set_scroll_dir(chart->chart, LV_DIR_NONE);
+    lv_obj_set_scrollbar_mode(chart->chart, LV_SCROLLBAR_MODE_OFF);
     lv_chart_set_type(chart->chart, LV_CHART_TYPE_LINE);
     /* Hide per-sample bullets while retaining the connecting series lines. */
     lv_obj_set_style_width(chart->chart, 0, LV_PART_INDICATOR);
@@ -376,6 +529,23 @@ void ui_trend_chart_create(lv_obj_t *parent, const char *title,
     lv_obj_set_style_pad_right(chart->chart, 2, LV_PART_MAIN);
     lv_obj_set_style_pad_top(chart->chart, 2, LV_PART_MAIN);
     lv_obj_set_style_pad_bottom(chart->chart, 2, LV_PART_MAIN);
+    lv_obj_update_layout(chart->root);
+
+    chart->y_axis_title = ui_chart_axis_value_label_create(
+        chart->root, y_axis_title != NULL ? y_axis_title : "Value",
+        80, LV_TEXT_ALIGN_LEFT);
+    chart->x_axis_title = ui_chart_axis_value_label_create(
+        chart->root, "SAMPLE INDEX", 68, LV_TEXT_ALIGN_CENTER);
+    for (size_t index = 0U; index < UI_TREND_CHART_X_TICK_COUNT; ++index) {
+        chart->x_axis_values[index] = ui_chart_axis_value_label_create(
+            chart->root, "", 14, LV_TEXT_ALIGN_CENTER);
+    }
+    for (size_t index = 0U; index < UI_TREND_CHART_Y_TICK_COUNT; ++index) {
+        chart->y_axis_values[index] = ui_chart_axis_value_label_create(
+            chart->root, "", 24, LV_TEXT_ALIGN_RIGHT);
+    }
+    ui_trend_chart_create_axis_ticks(chart);
+    ui_trend_chart_update_axis_labels(chart);
 
     chart->history = lv_chart_add_series(
         chart->chart, ui_theme_get_color(UI_THEME_COLOR_ACCENT),
@@ -430,6 +600,42 @@ void ui_components_refresh_theme(void)
         ui_trend_chart_t *chart = s_trend_charts[i];
         if (chart != NULL && chart->chart != NULL && chart->history != NULL) {
             lv_chart_set_series_color(chart->chart, chart->history, accent);
+            for (size_t tick = 0U; tick < UI_TREND_CHART_X_TICK_COUNT; ++tick) {
+                if (chart->x_axis_ticks[tick] != NULL) {
+                    lv_obj_set_style_bg_color(
+                        chart->x_axis_ticks[tick],
+                        ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+                }
+            }
+            for (size_t tick = 0U; tick < UI_TREND_CHART_Y_TICK_COUNT; ++tick) {
+                if (chart->y_axis_ticks[tick] != NULL) {
+                    lv_obj_set_style_bg_color(
+                        chart->y_axis_ticks[tick],
+                        ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+                }
+                if (chart->y_axis_values[tick] != NULL) {
+                    lv_obj_set_style_text_color(
+                        chart->y_axis_values[tick],
+                        ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+                }
+            }
+            for (size_t tick = 0U; tick < UI_TREND_CHART_X_TICK_COUNT; ++tick) {
+                if (chart->x_axis_values[tick] != NULL) {
+                    lv_obj_set_style_text_color(
+                        chart->x_axis_values[tick],
+                        ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+                }
+            }
+            if (chart->x_axis_title != NULL) {
+                lv_obj_set_style_text_color(
+                    chart->x_axis_title,
+                    ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+            }
+            if (chart->y_axis_title != NULL) {
+                lv_obj_set_style_text_color(
+                    chart->y_axis_title,
+                    ui_theme_get_color(UI_THEME_COLOR_MUTED), LV_PART_MAIN);
+            }
         }
     }
 }
@@ -532,6 +738,7 @@ void ui_trend_chart_set_data(ui_trend_chart_t *chart, const float *history,
         lv_chart_set_axis_range(chart->chart, LV_CHART_AXIS_PRIMARY_Y,
                                 0, next_range_max);
         chart->axis_range_max_cache = next_range_max;
+        ui_trend_chart_update_axis_labels(chart);
     }
 
     if (empty_state_changed) {

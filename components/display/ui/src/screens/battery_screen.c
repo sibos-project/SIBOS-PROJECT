@@ -56,6 +56,7 @@ lv_obj_t *battery_screen_create(lv_obj_t *parent, lvgl_battery_id_t battery)
         page,
         is_main ? "Battery voltage history" : "MCU rail power history",
         is_main ? "Battery voltage (V)" : "Supply power (W)",
+        is_main ? "VOLTAGE (V)" : "POWER (W)",
         false, &state->chart);
     state->created = true;
     return page;

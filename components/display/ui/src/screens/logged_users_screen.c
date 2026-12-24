@@ -100,8 +100,7 @@ static lv_obj_t *create_dialog_button(lv_obj_t *parent,
                                     ui_theme_get_color(UI_THEME_COLOR_TEXT),
                                     LV_PART_MAIN);
     } else {
-        lv_obj_set_style_bg_color(button, ui_theme_get_color(UI_THEME_COLOR_CARD),
-                                  LV_PART_MAIN);
+        ui_theme_set_style_bg_color(button, UI_THEME_COLOR_CARD, LV_PART_MAIN);
         lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
         lv_obj_set_style_border_color(button, ui_theme_get_color(UI_THEME_COLOR_BORDER),
                                       LV_PART_MAIN);
@@ -320,8 +319,7 @@ static void open_action_dialog(const logged_user_action_context_t *context)
     s_action_dialog = lv_obj_create(s_action_overlay);
     lv_obj_set_size(s_action_dialog, 280, 178);
     lv_obj_center(s_action_dialog);
-    lv_obj_set_style_bg_color(s_action_dialog,
-                              ui_theme_get_color(UI_THEME_COLOR_PANEL), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(s_action_dialog, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_action_dialog, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(s_action_dialog,
                                   ui_theme_get_color(UI_THEME_COLOR_ACCENT), LV_PART_MAIN);
@@ -414,8 +412,7 @@ static void open_visitor_nudge_dialog(const logged_user_action_context_t *contex
     s_action_dialog = lv_obj_create(s_action_overlay);
     lv_obj_set_size(s_action_dialog, 280, 166);
     lv_obj_center(s_action_dialog);
-    lv_obj_set_style_bg_color(s_action_dialog,
-                              ui_theme_get_color(UI_THEME_COLOR_PANEL), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(s_action_dialog, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_action_dialog, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(s_action_dialog,
                                   ui_theme_get_color(UI_THEME_COLOR_ACCENT), LV_PART_MAIN);
@@ -510,8 +507,7 @@ static logged_user_row_t *create_user_row(size_t index)
         return NULL;
     }
     lv_obj_set_size(row->root, lv_pct(100), 43);
-    lv_obj_set_style_bg_color(row->root,
-                              ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(row->root, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(row->root, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(row->root, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(row->root, 6, LV_PART_MAIN);
@@ -551,8 +547,7 @@ static logged_user_row_t *create_user_row(size_t index)
     if (row->edit_button != NULL) {
         lv_obj_set_size(row->edit_button, 28, 28);
         lv_obj_align(row->edit_button, LV_ALIGN_RIGHT_MID, -2, 0);
-        lv_obj_set_style_bg_color(row->edit_button,
-                                  ui_theme_get_color(UI_THEME_COLOR_PANEL), LV_PART_MAIN);
+        ui_theme_set_style_bg_color(row->edit_button, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
         lv_obj_set_style_bg_opa(row->edit_button, LV_OPA_COVER, LV_PART_MAIN);
         lv_obj_set_style_border_color(row->edit_button,
                                       ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);

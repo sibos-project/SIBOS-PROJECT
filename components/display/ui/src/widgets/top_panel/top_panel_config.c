@@ -220,7 +220,7 @@ static void config_page_style(lv_obj_t *page)
 
 static void config_style_button(lv_obj_t *button)
 {
-    lv_obj_set_style_bg_color(button, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(button, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(button, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(button, 1, LV_PART_MAIN);
@@ -419,17 +419,18 @@ static void config_apply_footer_switch_colors(void)
     const lv_color_t off_color = light ? ui_theme_get_color(UI_THEME_COLOR_MUTED)
                                        : lv_color_hex(0x64748B);
     const lv_color_t checked_color = ui_theme_get_color(UI_THEME_COLOR_ACCENT);
-    const lv_color_t knob_color = ui_theme_get_color(UI_THEME_COLOR_PANEL);
 
     if (s_language_switch != NULL) {
         lv_obj_set_style_bg_color(s_language_switch, off_color, LV_PART_INDICATOR);
-        lv_obj_set_style_bg_color(s_language_switch, knob_color, LV_PART_KNOB);
+        ui_theme_set_style_bg_color(
+            s_language_switch, UI_THEME_COLOR_PANEL, LV_PART_KNOB);
     }
     if (s_theme_switch != NULL) {
         lv_obj_set_style_bg_color(s_theme_switch, off_color, LV_PART_INDICATOR);
         lv_obj_set_style_bg_color(s_theme_switch, checked_color,
                                   LV_PART_INDICATOR | LV_STATE_CHECKED);
-        lv_obj_set_style_bg_color(s_theme_switch, knob_color, LV_PART_KNOB);
+        ui_theme_set_style_bg_color(
+            s_theme_switch, UI_THEME_COLOR_PANEL, LV_PART_KNOB);
     }
 }
 
@@ -438,7 +439,7 @@ static void config_create_footer(lv_obj_t *parent)
     lv_obj_t *language_card = lv_obj_create(parent);
     lv_obj_set_size(language_card, 140, CONFIG_FOOTER_HEIGHT);
     lv_obj_set_pos(language_card, 12, CONFIG_FOOTER_Y);
-    lv_obj_set_style_bg_color(language_card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(language_card, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(language_card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(language_card, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(language_card, 1, LV_PART_MAIN);
@@ -479,7 +480,7 @@ static void config_create_footer(lv_obj_t *parent)
     lv_obj_t *theme_card = lv_obj_create(parent);
     lv_obj_set_size(theme_card, 140, CONFIG_FOOTER_HEIGHT);
     lv_obj_set_pos(theme_card, 168, CONFIG_FOOTER_Y);
-    lv_obj_set_style_bg_color(theme_card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(theme_card, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(theme_card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(theme_card, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(theme_card, 1, LV_PART_MAIN);
@@ -845,7 +846,7 @@ static void config_create_web_server_page(lv_obj_t *parent)
     lv_obj_t *service_card = lv_obj_create(s_web_server_page);
     lv_obj_set_size(service_card, 292, 44);
     lv_obj_set_pos(service_card, 14, 42);
-    lv_obj_set_style_bg_color(service_card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(service_card, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(service_card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(service_card, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(service_card, 1, LV_PART_MAIN);
@@ -874,7 +875,7 @@ static void config_create_web_server_page(lv_obj_t *parent)
     lv_obj_t *network_card = lv_obj_create(s_web_server_page);
     lv_obj_set_size(network_card, 292, 58);
     lv_obj_set_pos(network_card, 14, 94);
-    lv_obj_set_style_bg_color(network_card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(network_card, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(network_card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(network_card, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(network_card, 1, LV_PART_MAIN);
@@ -909,7 +910,7 @@ static void config_create_web_server_page(lv_obj_t *parent)
     lv_obj_t *port_card = lv_obj_create(s_web_server_page);
     lv_obj_set_size(port_card, 140, 34);
     lv_obj_set_pos(port_card, 14, 160);
-    lv_obj_set_style_bg_color(port_card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(port_card, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(port_card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(port_card, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(port_card, 1, LV_PART_MAIN);
@@ -933,7 +934,7 @@ static void config_create_web_server_page(lv_obj_t *parent)
     lv_obj_t *control_card = lv_obj_create(s_web_server_page);
     lv_obj_set_size(control_card, 140, 34);
     lv_obj_set_pos(control_card, 166, 160);
-    lv_obj_set_style_bg_color(control_card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(control_card, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(control_card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(control_card, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(control_card, 1, LV_PART_MAIN);
@@ -990,7 +991,7 @@ static lv_obj_t *config_create_modal_overlay(lv_obj_t **overlay_out,
     lv_obj_t *dialog = lv_obj_create(overlay);
     lv_obj_set_size(dialog, dialog_width, dialog_height);
     lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(dialog, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(dialog, ui_theme_get_color(UI_THEME_COLOR_ACCENT), LV_PART_MAIN);
     lv_obj_set_style_border_width(dialog, 1, LV_PART_MAIN);
@@ -1174,7 +1175,7 @@ static void config_saved_networks_refresh_rows(void)
         lv_obj_set_pos(row, 0, (int32_t)i *
                               (CONFIG_SAVED_NETWORK_ROW_HEIGHT +
                                CONFIG_SAVED_NETWORK_ROW_GAP));
-        lv_obj_set_style_bg_color(row, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+        ui_theme_set_style_bg_color(row, UI_THEME_COLOR_CARD, LV_PART_MAIN);
         lv_obj_set_style_bg_opa(row, LV_OPA_COVER, LV_PART_MAIN);
         lv_obj_set_style_border_color(row, ui_theme_get_color(UI_THEME_COLOR_BORDER), LV_PART_MAIN);
         lv_obj_set_style_border_width(row, 1, LV_PART_MAIN);

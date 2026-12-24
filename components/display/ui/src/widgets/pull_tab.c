@@ -197,7 +197,7 @@ lv_obj_t *ui_pull_tab_create(lv_obj_t *parent)
     lv_obj_set_style_bg_opa(canvas, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(canvas, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(canvas, 0, LV_PART_MAIN);
-    lv_obj_set_style_image_recolor(canvas, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_image_recolor(canvas, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_image_recolor_opa(canvas, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_clickable(canvas, false);
     lv_obj_set_scrollable(canvas, false);

@@ -344,9 +344,7 @@ static void style_wifi_textarea(lv_obj_t *textarea)
         return;
     }
 
-    lv_obj_set_style_bg_color(textarea,
-                              ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(textarea, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(textarea, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_text_color(textarea,
                                 ui_theme_get_color(UI_THEME_COLOR_TEXT),
@@ -584,18 +582,14 @@ void simple_ui_create(lv_obj_t *parent, simple_ui_connect_cb_t connect_cb)
     lv_keyboard_set_map(keyboard, LV_KEYBOARD_MODE_TEXT_UPPER,
                         s_wifi_keyboard_map_upper, s_wifi_keyboard_ctrl_upper);
     lv_keyboard_set_popovers(keyboard, true);
-    lv_obj_set_style_bg_color(keyboard,
-                              ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(keyboard, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_text_color(keyboard,
                                 ui_theme_get_color(UI_THEME_COLOR_TEXT),
                                 LV_PART_MAIN);
     lv_obj_set_style_border_color(keyboard,
                                   ui_theme_get_color(UI_THEME_COLOR_BORDER),
                                   LV_PART_MAIN);
-    lv_obj_set_style_bg_color(keyboard,
-                              ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_ITEMS);
+    ui_theme_set_style_bg_color(keyboard, UI_THEME_COLOR_CARD, LV_PART_ITEMS);
     lv_obj_set_style_text_color(keyboard,
                                 ui_theme_get_color(UI_THEME_COLOR_TEXT),
                                 LV_PART_ITEMS);
@@ -626,9 +620,7 @@ void simple_ui_refresh_keyboard_theme(void)
         return;
     }
 
-    lv_obj_set_style_bg_color(keyboard,
-                              ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(keyboard, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
 
     /* Preserve the key colors that looked best with the light-first
      * firmware palette. Only the keyboard's outer panel changes with theme. */

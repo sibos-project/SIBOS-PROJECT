@@ -47,6 +47,18 @@ ui_theme_mode_t ui_theme_get_mode(void);
 /** Return a semantic palette color for the currently active theme. */
 lv_color_t ui_theme_get_color(ui_theme_color_t color);
 
+/* Set a palette-backed style color while retaining its semantic role across
+ * RGB565 palette collisions (for example, identical light panel/card colors). */
+void ui_theme_set_style_bg_color(lv_obj_t *object,
+                                 ui_theme_color_t color,
+                                 lv_style_selector_t selector);
+void ui_theme_set_style_text_color(lv_obj_t *object,
+                                   ui_theme_color_t color,
+                                   lv_style_selector_t selector);
+void ui_theme_set_style_image_recolor(lv_obj_t *object,
+                                      ui_theme_color_t color,
+                                      lv_style_selector_t selector);
+
 /** Apply a palette-backed horizontal two-color gradient to an existing UI block. */
 void ui_theme_apply_gradient(lv_obj_t *obj,
                              ui_theme_gradient_t gradient,

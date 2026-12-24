@@ -71,6 +71,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 
 /* Browser-session trend lines and read-only storage listing. */
 .chart-series-area{stroke:none;filter:none}.chart-series{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 2px 3px color-mix(in srgb,var(--accent) 24%,transparent))}
+.chart-axis-ticks{fill:none;stroke:var(--muted);stroke-width:1.1;stroke-linecap:square;opacity:.9;vector-effect:non-scaling-stroke}
+.chart-axis-label{fill:var(--muted);stroke:none;font-size:9px;font-weight:650;font-variant-numeric:tabular-nums}
+.chart-axis-title{fill:var(--muted);stroke:none;font-size:8px;font-weight:700;letter-spacing:.6px}
 .file-toolbar-actions{display:flex;align-items:center;gap:14px}
 .file-toolbar-actions .text-button:disabled{opacity:.5;cursor:wait}
 .file-rows{display:flex;flex-direction:column}

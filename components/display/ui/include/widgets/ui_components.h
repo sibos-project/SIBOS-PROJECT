@@ -28,7 +28,9 @@ typedef struct {
     lv_obj_t *unit_label;
 } ui_metric_card_t;
 
-#define UI_CHART_POINT_COUNT 12U
+#define UI_CHART_POINT_COUNT 13U
+#define UI_TREND_CHART_X_TICK_COUNT 4U
+#define UI_TREND_CHART_Y_TICK_COUNT 3U
 
 typedef struct {
     lv_obj_t *root;
@@ -43,6 +45,12 @@ typedef struct {
     int32_t history_cache[UI_CHART_POINT_COUNT];
     int32_t forecast_cache[UI_CHART_POINT_COUNT];
     int32_t axis_range_max_cache;
+    lv_obj_t *x_axis_ticks[UI_TREND_CHART_X_TICK_COUNT];
+    lv_obj_t *y_axis_ticks[UI_TREND_CHART_Y_TICK_COUNT];
+    lv_obj_t *x_axis_values[UI_TREND_CHART_X_TICK_COUNT];
+    lv_obj_t *y_axis_values[UI_TREND_CHART_Y_TICK_COUNT];
+    lv_obj_t *x_axis_title;
+    lv_obj_t *y_axis_title;
 } ui_trend_chart_t;
 
 typedef enum {
@@ -91,6 +99,7 @@ void ui_metric_card_set_energy(ui_metric_card_t *card, bool valid, float energy_
 void ui_trend_chart_create(lv_obj_t *parent,
                            const char *title,
                            const char *subtitle,
+                           const char *y_axis_title,
                            bool with_forecast,
                            ui_trend_chart_t *chart);
 void ui_trend_chart_set_data(ui_trend_chart_t *chart,

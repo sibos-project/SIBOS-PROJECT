@@ -220,8 +220,7 @@ static lv_obj_t *file_manager_create_button(lv_obj_t *parent,
     if (semantic_color != 0U) {
         ui_button_set_semantic_color(button, semantic_color);
     } else {
-        lv_obj_set_style_bg_color(button, ui_theme_get_color(UI_THEME_COLOR_CARD),
-                                  LV_PART_MAIN);
+        ui_theme_set_style_bg_color(button, UI_THEME_COLOR_CARD, LV_PART_MAIN);
         lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
         lv_obj_set_style_border_color(button,
                                       ui_theme_get_color(UI_THEME_COLOR_BORDER),
@@ -476,8 +475,7 @@ static void file_manager_show_preview(const char *title,
     /* Extra height gives the preview area and bottom action a balanced gap. */
     lv_obj_set_size(dialog, 286, 198);
     lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                               LV_PART_MAIN);
+    ui_theme_set_style_bg_color(dialog, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(dialog,
                                   ui_theme_get_color(UI_THEME_COLOR_BORDER),
@@ -500,8 +498,7 @@ static void file_manager_show_preview(const char *title,
     lv_obj_t *body = lv_obj_create(dialog);
     lv_obj_set_size(body, 264, 124);
     lv_obj_set_pos(body, 0, 25);
-    lv_obj_set_style_bg_color(body, ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(body, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(body, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_width(body, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(body, 4, LV_PART_MAIN);
@@ -1194,8 +1191,7 @@ static void file_manager_open_unlock_popup(void)
     lv_obj_t *dialog = lv_obj_create(s_unlock_overlay);
     lv_obj_set_size(dialog, 302, 228);
     lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                               LV_PART_MAIN);
+    ui_theme_set_style_bg_color(dialog, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(dialog, ui_theme_get_color(UI_THEME_COLOR_ACCENT),
                                   LV_PART_MAIN);
@@ -1211,9 +1207,7 @@ static void file_manager_open_unlock_popup(void)
     s_unlock_textarea = lv_textarea_create(dialog);
     lv_obj_set_size(s_unlock_textarea, 280, 32);
     lv_obj_set_pos(s_unlock_textarea, 2, 4);
-    lv_obj_set_style_bg_color(s_unlock_textarea,
-                                ui_theme_get_color(UI_THEME_COLOR_CARD),
-                                LV_PART_MAIN);
+    ui_theme_set_style_bg_color(s_unlock_textarea, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_unlock_textarea, LV_OPA_COVER,
                             LV_PART_MAIN);
     lv_obj_set_style_border_color(s_unlock_textarea,
@@ -1336,16 +1330,12 @@ static void file_manager_open_unlock_popup(void)
     lv_obj_set_click_focusable(s_unlock_keypad, false);
     lv_obj_add_event_cb(s_unlock_keypad, file_manager_keypad_event_cb,
                         LV_EVENT_VALUE_CHANGED, NULL);
-    lv_obj_set_style_bg_color(s_unlock_keypad,
-                              ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(s_unlock_keypad, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_unlock_keypad, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_unlock_keypad, 1, LV_PART_MAIN);
     /* Keep the last row shadows inside the button-matrix clip area. */
     lv_obj_set_style_pad_bottom(s_unlock_keypad, 8, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(s_unlock_keypad,
-                              ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_ITEMS);
+    ui_theme_set_style_bg_color(s_unlock_keypad, UI_THEME_COLOR_CARD, LV_PART_ITEMS);
     lv_obj_set_style_text_color(s_unlock_keypad,
                                 ui_theme_get_color(UI_THEME_COLOR_TEXT),
                                 LV_PART_ITEMS);
@@ -1357,9 +1347,7 @@ static void file_manager_open_unlock_popup(void)
                               LV_PART_ITEMS | LV_STATE_PRESSED);
     lv_obj_set_style_text_font(s_unlock_keypad,
                                UI_FONT_REGULAR(10), LV_PART_ITEMS);
-    lv_obj_set_style_bg_color(s_unlock_keypad,
-                              ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_ITEMS | LV_STATE_DISABLED);
+    ui_theme_set_style_bg_color(s_unlock_keypad, UI_THEME_COLOR_CARD, LV_PART_ITEMS | LV_STATE_DISABLED);
     lv_obj_set_style_text_color(s_unlock_keypad,
                                 ui_theme_get_color(UI_THEME_COLOR_MUTED),
                                 LV_PART_ITEMS | LV_STATE_DISABLED);

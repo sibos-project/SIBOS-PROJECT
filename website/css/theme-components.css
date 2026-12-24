@@ -243,3 +243,42 @@ html[data-theme="light"] .capacity-model-notice {
   display: inline;
 }
 
+/* Give the sidebar's two themed dialogs their own animated border colors. */
+.storage-dialog.learn-more-dialog {
+  --dialog-border-color: #8b5cf6;
+  --dialog-border-highlight: #c4b5fd;
+}
+.storage-dialog.restart-dialog {
+  --dialog-border-color: #f59e0b;
+  --dialog-border-highlight: #fbbf24;
+}
+.storage-dialog.learn-more-dialog::after,
+.storage-dialog.restart-dialog::after {
+  background: conic-gradient(
+    from var(--card-border-angle),
+    transparent 0deg 245deg,
+    color-mix(in srgb,var(--dialog-border-highlight) 92%,#fff) 274deg,
+    var(--dialog-border-color) 302deg,
+    transparent 330deg 360deg
+  );
+}
+.storage-dialog.learn-more-dialog:hover,
+.storage-dialog.learn-more-dialog:focus-within {
+  border-color: color-mix(in srgb,var(--dialog-border-color) 70%,var(--border));
+  box-shadow: 0 12px 28px color-mix(in srgb,var(--dialog-border-color) 10%,transparent),var(--shadow);
+}
+.storage-dialog.restart-dialog:hover,
+.storage-dialog.restart-dialog:focus-within {
+  border-color: color-mix(in srgb,var(--dialog-border-color) 70%,var(--border));
+  box-shadow: 0 12px 28px color-mix(in srgb,var(--dialog-border-color) 10%,transparent),var(--shadow);
+}
+.storage-dialog.learn-more-dialog:active,
+.storage-dialog.restart-dialog:active {
+  border-color: color-mix(in srgb,var(--dialog-border-color) 75%,var(--border));
+  box-shadow: 0 0 0 2px color-mix(in srgb,var(--dialog-border-color) 17%,transparent);
+}
+.storage-dialog.learn-more-dialog button:focus-visible,
+.storage-dialog.restart-dialog button:focus-visible {
+  outline-color: var(--dialog-border-color);
+}
+

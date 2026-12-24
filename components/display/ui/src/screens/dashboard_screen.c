@@ -124,11 +124,11 @@ static void dashboard_learn_more_popup_open(void)
     }
     lv_obj_set_size(dialog, 300, 208);
     lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                               LV_PART_MAIN);
+    ui_theme_set_style_bg_color(dialog, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_border_color(dialog, ui_theme_get_color(UI_THEME_COLOR_ACCENT),
-                                  LV_PART_MAIN);
+    /* Match the dialog frame to its purple Learn more launcher instead of
+     * inheriting the general theme accent. */
+    lv_obj_set_style_border_color(dialog, lv_color_hex(0xA855F7), LV_PART_MAIN);
     lv_obj_set_style_border_width(dialog, 1, LV_PART_MAIN);
     lv_obj_set_style_radius(dialog, 9, LV_PART_MAIN);
     lv_obj_set_style_pad_all(dialog, 8, LV_PART_MAIN);
@@ -304,7 +304,7 @@ static lv_obj_t *create_info_card(lv_obj_t *parent, const char *heading,
 {
     lv_obj_t *card = lv_obj_create(parent);
     lv_obj_set_size(card, width, 60);
-    lv_obj_set_style_bg_color(card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(card, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(card, lv_color_hex(UI_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(card, 1, LV_PART_MAIN);
@@ -340,7 +340,7 @@ static void create_temperature_card(lv_obj_t *parent)
     if (card == NULL) return;
 
     lv_obj_set_size(card, lv_pct(100), 60);
-    lv_obj_set_style_bg_color(card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(card, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(card, lv_color_hex(UI_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(card, 1, LV_PART_MAIN);
@@ -457,7 +457,7 @@ lv_obj_t *dashboard_screen_create(lv_obj_t *parent)
 
     lv_obj_t *state_card = lv_obj_create(page);
     lv_obj_set_size(state_card, lv_pct(100), 44);
-    lv_obj_set_style_bg_color(state_card, ui_theme_get_color(UI_THEME_COLOR_CARD), LV_PART_MAIN);
+    ui_theme_set_style_bg_color(state_card, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(state_card, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(state_card, lv_color_hex(UI_COLOR_BORDER), LV_PART_MAIN);
     lv_obj_set_style_border_width(state_card, 1, LV_PART_MAIN);

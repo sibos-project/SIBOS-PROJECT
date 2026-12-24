@@ -393,8 +393,7 @@ static lv_obj_t *firmware_screen_create_dialog_button(
     if (semantic_color != 0U) {
         ui_button_set_semantic_color(button, semantic_color);
     } else {
-        lv_obj_set_style_bg_color(button, ui_theme_get_color(UI_THEME_COLOR_CARD),
-                                  LV_PART_MAIN);
+        ui_theme_set_style_bg_color(button, UI_THEME_COLOR_CARD, LV_PART_MAIN);
         lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
         lv_obj_set_style_border_color(button,
                                       ui_theme_get_color(UI_THEME_COLOR_BORDER),
@@ -558,8 +557,7 @@ static bool firmware_screen_open_restart_popup(void)
     }
     lv_obj_set_size(dialog, 300, 210);
     lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                               LV_PART_MAIN);
+    ui_theme_set_style_bg_color(dialog, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(dialog, lv_color_hex(UI_COLOR_ORANGE),
                                    LV_PART_MAIN);
@@ -1215,8 +1213,7 @@ static void firmware_screen_open_install_popup(void)
     lv_obj_t *dialog = lv_obj_create(s_install_overlay);
     lv_obj_set_size(dialog, 302, 228);
     lv_obj_center(dialog);
-    lv_obj_set_style_bg_color(dialog, ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                               LV_PART_MAIN);
+    ui_theme_set_style_bg_color(dialog, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(dialog, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(dialog, ui_theme_get_color(UI_THEME_COLOR_ACCENT),
                                   LV_PART_MAIN);
@@ -1230,9 +1227,7 @@ static void firmware_screen_open_install_popup(void)
     s_pin_textarea = lv_textarea_create(dialog);
     lv_obj_set_size(s_pin_textarea, 280, 32);
     lv_obj_set_pos(s_pin_textarea, 2, 4);
-    lv_obj_set_style_bg_color(s_pin_textarea,
-                              ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(s_pin_textarea, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_pin_textarea, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(s_pin_textarea,
                                   ui_theme_get_color(UI_THEME_COLOR_BORDER),
@@ -1358,17 +1353,13 @@ static void firmware_screen_open_install_popup(void)
     lv_obj_set_click_focusable(s_pin_keypad, false);
     lv_obj_add_event_cb(s_pin_keypad, firmware_screen_keypad_event_cb,
                         LV_EVENT_VALUE_CHANGED, NULL);
-    lv_obj_set_style_bg_color(s_pin_keypad,
-                              ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(s_pin_keypad, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_border_width(s_pin_keypad, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(s_pin_keypad, 1, LV_PART_MAIN);
     /* Preserve the File Manager keypad's bottom inset so the final row
      * shadows remain inside the button-matrix clip area. */
     lv_obj_set_style_pad_bottom(s_pin_keypad, 8, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(s_pin_keypad,
-                              ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_ITEMS);
+    ui_theme_set_style_bg_color(s_pin_keypad, UI_THEME_COLOR_CARD, LV_PART_ITEMS);
     lv_obj_set_style_text_color(s_pin_keypad,
                                 ui_theme_get_color(UI_THEME_COLOR_TEXT),
                                 LV_PART_ITEMS);
@@ -1380,9 +1371,7 @@ static void firmware_screen_open_install_popup(void)
                               LV_PART_ITEMS | LV_STATE_PRESSED);
     lv_obj_set_style_text_font(s_pin_keypad, UI_FONT_REGULAR(10),
                                LV_PART_ITEMS);
-    lv_obj_set_style_bg_color(s_pin_keypad,
-                              ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_ITEMS | LV_STATE_DISABLED);
+    ui_theme_set_style_bg_color(s_pin_keypad, UI_THEME_COLOR_CARD, LV_PART_ITEMS | LV_STATE_DISABLED);
     lv_obj_set_style_text_color(s_pin_keypad,
                                 ui_theme_get_color(UI_THEME_COLOR_MUTED),
                                 LV_PART_ITEMS | LV_STATE_DISABLED);
@@ -1608,8 +1597,7 @@ static lv_obj_t *firmware_screen_create_flash_progress(lv_obj_t *parent)
     lv_obj_set_size(bar, lv_pct(100), 7);
     lv_bar_set_range(bar, 0, 100);
     lv_bar_set_value(bar, 0, LV_ANIM_OFF);
-    lv_obj_set_style_bg_color(bar, ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(bar, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(bar,
                                   ui_theme_get_color(UI_THEME_COLOR_BORDER),

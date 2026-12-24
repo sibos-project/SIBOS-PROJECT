@@ -423,9 +423,12 @@ static void terminal_screen_update_filter_buttons(void)
 
         const bool selected = ((terminal_filter_t)index == s_filter);
         const lv_color_t color = terminal_screen_level_color(labels[index]);
-        lv_obj_set_style_bg_color(
-            button, selected ? color : ui_theme_get_color(UI_THEME_COLOR_PANEL),
-            LV_PART_MAIN);
+        if (selected) {
+            lv_obj_set_style_bg_color(button, color, LV_PART_MAIN);
+        } else {
+            ui_theme_set_style_bg_color(
+                button, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
+        }
         lv_obj_set_style_bg_opa(button, selected ? LV_OPA_30 : LV_OPA_COVER,
                                 LV_PART_MAIN);
         lv_obj_set_style_border_color(
@@ -642,8 +645,7 @@ static lv_obj_t *terminal_screen_create_button(lv_obj_t *parent,
     if (button == NULL) return NULL;
 
     lv_obj_set_size(button, width, 23);
-    lv_obj_set_style_bg_color(button, ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(button, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(button, ui_theme_get_color(UI_THEME_COLOR_BORDER),
                                   LV_PART_MAIN);
@@ -677,8 +679,7 @@ static lv_obj_t *terminal_screen_create_filter_button(lv_obj_t *parent,
      * complete rail height from its top edge to its bottom edge. */
     lv_obj_set_size(button, lv_pct(100), 0);
     lv_obj_set_flex_grow(button, 1);
-    lv_obj_set_style_bg_color(button, ui_theme_get_color(UI_THEME_COLOR_PANEL),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(button, UI_THEME_COLOR_PANEL, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(button, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(button, ui_theme_get_color(UI_THEME_COLOR_BORDER),
                                   LV_PART_MAIN);
@@ -812,9 +813,7 @@ lv_obj_t *terminal_screen_create(lv_obj_t *parent)
     s_log_view = lv_obj_create(s_log_panel);
     lv_obj_set_size(s_log_view, 0, lv_pct(100));
     lv_obj_set_flex_grow(s_log_view, 1);
-    lv_obj_set_style_bg_color(s_log_view,
-                              ui_theme_get_color(UI_THEME_COLOR_CARD),
-                              LV_PART_MAIN);
+    ui_theme_set_style_bg_color(s_log_view, UI_THEME_COLOR_CARD, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(s_log_view, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_border_color(s_log_view,
                                   ui_theme_get_color(UI_THEME_COLOR_BORDER),
