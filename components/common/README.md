@@ -50,7 +50,7 @@ The configuration headers mirror project-owned application options from the comp
 | HTTP web server | Enable, port, HTTP task stack |
 | Battery/weather icon tests | Physical LVGL UI and embedded web-server gallery switches, plus an independent QEMU LVGL switch, in project_config.h; the standalone website preview has its own JavaScript-only switch |
 | Graphics test suite | Source-selection switches live in project_build_config.h; runtime/test behavior settings remain in project_config.h |
-| Terminal device test suite | Source-selection switches live in project_build_config.h; USB Serial/JTAG behavior and polling values remain in project_config.h |
+| Terminal console and device diagnostics | Device-test source-selection switches live in project_build_config.h; USB Serial/JTAG behavior and polling values remain in project_config.h |
 | ILI9341 light-theme palette | Physical-display background, panel, border, muted text, switch knob and chart-grid RGB888 colors (C-macros for `*_test`; Kconfig for other presets) |
 
 The macro values are initialized to the project's current actual_last application settings. The AP password macro is intentionally empty: in macro mode this keeps the Wi-Fi manager's existing generated-and-NVS-persisted per-device password behavior rather than putting a credential in source control.

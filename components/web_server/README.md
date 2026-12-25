@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-NOT%20VERIFIED-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-actual_test%20%2B%20virtual_test%20passed-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -12,7 +12,23 @@
 
 </div>
 
-<!-- TODO: Replace the Status and Build badge values with verified project/module values. -->
+## Source organization
+
+The HTTP service is split into focused translation units. `src/web_server.c`
+owns lifecycle, Wi-Fi-driven start/stop, and the shared client/admin-action
+state. Route groups register their own endpoints through the private
+`web_server_internal.h` contract:
+
+- `web_assets.c` serves embedded HTML/CSS/JS, fonts, QR artwork and SVG icons.
+- `web_clients.c` handles authenticated client listing, visitor nudges and
+  session revocation.
+- `web_telemetry.c` serves the device snapshot and telemetry history.
+- `web_storage.c` handles the SD-card browser, preview, streamed transfer and
+  file-management endpoints.
+- `web_nvs.c` provides the read-only NVS browser endpoints.
+- `web_terminal.c` serves authenticated terminal log and command endpoints.
+- `web_auth.c`, `web_ota.c`, `web_flash_files.c` and `web_weather.c` retain
+  authentication, firmware OTA, streamed flash-file and weather services.
 
 ## Current firmware behavior
 
@@ -110,7 +126,7 @@ Normal ESP-IDF log capture is installed from `app_main` using ESP-IDF's `esp_log
 
 The log history is a fixed RAM-only ring buffer of 80 entries (up to 192 characters per entry); it is not persisted to NVS or the SD card and is cleared on reboot. The browser requests entries by sequence cursor in small batches. Each response includes a per-boot identifier so a tab left open across an ESP32 restart can discard its stale cursor and resume from the new buffer. When entries are overwritten before a browser reads them, the response marks the overrun and the page reports that older entries were lost. The callback uses a short critical section for ring-buffer updates and forwards each log using the previous `vprintf` handler.
 
-The browser command form reuses the existing `terminal_command.c` parser and its device command handlers. It accepts the same diagnostic commands as the USB Serial/JTAG console (for example `help`, `ina check`, `ina data`, `rtc check`, `dsb check`, `dsb data`, `pzdc data`, `pzac check`, `card check`, `disp check`, and `buzzer test`). The request is queued to a dedicated Core 0 worker rather than running inside an HTTPD handler; commands requesting Core 1 data continue to use the existing Core 1 request/response queue. Browser command text output is captured separately and displayed as plain text, without being injected into the ESP-IDF log stream. The physical USB Serial/JTAG terminal remains available and is serialized against browser command execution.
+The browser command form reuses the allow-listed dispatcher in `components/terminal/src/console/terminal_command.c`. Command implementations are split by responsibility into `components/terminal/src/console/terminal_command_ui.c`, `components/terminal/src/console/terminal_command_network.c`, `components/terminal/src/console/terminal_command_devices.c`, `components/terminal/src/console/terminal_command_storage.c`, and `components/terminal/src/console/terminal_command_system.c`, with their shared private interface in `components/terminal/src/console/terminal_command_internal.h`. It accepts the same diagnostic commands as the USB Serial/JTAG console (for example `help`, `ina check`, `ina data`, `rtc check`, `dsb check`, `dsb data`, `pzdc data`, `pzac check`, `card check`, `disp check`, and `buzzer test`). The request is queued to a dedicated Core 0 worker rather than running inside an HTTPD handler; commands requesting Core 1 data continue to use the shared Core 1 request/response mailbox. Browser command text output is captured separately and displayed as plain text, without being injected into the ESP-IDF log stream. The physical USB Serial/JTAG terminal remains available and shares the same serialized command execution path.
 
 The browser API is intentionally **not** a general-purpose shell. It does not execute arbitrary system commands, scripts, or shell metacharacters; only the commands already recognized by the existing device command parser are available.
 

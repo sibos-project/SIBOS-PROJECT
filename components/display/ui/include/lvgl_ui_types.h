@@ -16,6 +16,8 @@
 extern "C" {
 #endif
 
+/* Stable sidebar order. Terminal command `ui page N` uses 1-based ordinals
+ * for these values so the CLI numbering matches the visible page sequence. */
 typedef enum {
     LVGL_MASTER_PAGE_HOME = 0,
     LVGL_MASTER_PAGE_WEATHER,

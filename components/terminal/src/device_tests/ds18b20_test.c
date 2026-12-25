@@ -1,11 +1,11 @@
-#include "ds18b20_test.h"
+#include "device_tests/ds18b20_test.h"
 
 #include "board_config.h"
 #include "device_data.h"
 #include "ds18b20.h"
 #include "esp_log.h"
 #include "onewire_bus.h"
-#include "terminal_test_common.h"
+#include "device_tests/terminal_test_common.h"
 
 static const char *TAG = "test_ds18b20";
 

@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-NOT%20VERIFIED-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Implemented%20%2F%20integration%20pending-blue?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-4%20profiles%20passed-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -11,8 +11,6 @@
 [![ESP-IDF Docs](https://img.shields.io/badge/ESP--IDF-Documentation-E7352C?style=for-the-badge&logo=espressif)](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32s3/)
 
 </div>
-
-<!-- TODO: Replace the Status and Build badge values with verified project/module values. -->
 
 This component contains a reusable state-of-charge estimator and chemistry-specific battery cell profiles.
 
@@ -42,9 +40,9 @@ Lishen's separate LR1865LA model is listed at 2.00 Ah, which may explain confusi
 
 ## Hardware integration status
 
-The active actual_last preset now enables INA226 and PZEM-017 measurement drivers:
-- INA226 reports the MCU-cell rail voltage/current/power. The current calibration defaults to a 100 mΩ shunt and 0.8 A full-scale setting; verify the physical shunt marking and current path before using current for SOC.
-- PZEM-017 reports the main 24 V battery measurements. Its configured direction mode is automatic and uses UART2 GPIO6/GPIO7.
+The active physical `actual_test` and `actual_last` profiles enable the INA226 measurement path for the MCU-cell rail. Its calibration defaults to a 100 mΩ shunt and 0.8 A range; verify the physical shunt marking and current path before using current for SOC.
+
+The PZEM-017 driver is present but is disabled in both physical profiles and has not been hardware-verified. It is intended to report the main 24 V battery measurements over the UART2/RS485 path when the interface is configured and the driver is enabled. PZEM-004T is also disabled and not verified; see [Sensors](../sensors/README.md).
 
 The main battery pack is customer-identified as **24 V LiFePO4, 80 Ah (80,000 mAh)**. The rated capacity is exposed to the web telemetry and displayed in the Main Battery page. This capacity value is available for a future coulomb-counting estimator, but it is not itself an SOC estimate: the UI continues to show SOC as unavailable until a trusted initial SOC is provided or a validated pack-specific OCV/SOC curve is configured. No voltage-only percentage is inferred.
 
@@ -52,4 +50,4 @@ The main battery pack is customer-identified as **24 V LiFePO4, 80 Ah (80,000 mA
 
 Do not enable a generic voltage-to-percentage mapping. Single-cell Li-ion voltage depends on load, temperature, and rest time, and the LR1865LD manufacturer listing does not provide a full OCV/SOC characterization table. Verify INA226 current polarity (discharge must be positive to the estimator) and seed the estimator with a known SOC after the sensor is calibrated. A reversed shunt path must be compensated before enabling coulomb counting.
 
-The estimator/profile component is algorithm infrastructure; it does not claim a live SOC value until a trusted seed and valid current samples are available.
+The estimator/profile component is implemented and builds in all four `actual_test`, `actual_last`, `virtual_test`, and `virtual_last` profiles. It has not yet been validated as a live hardware SOC output: it requires a trusted seed, valid calibrated current samples, and a pack-specific OCV/SOC curve before a percentage can be claimed.

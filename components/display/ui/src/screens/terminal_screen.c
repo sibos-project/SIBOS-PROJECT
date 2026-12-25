@@ -5,7 +5,7 @@
 #include "widgets/shared/ui_theme.h"
 #include "widgets/shared/ui_language.h"
 #include "custom_fonts.h"
-#include "terminal_log.h"
+#include "console/terminal_log.h"
 
 #include "esp_attr.h"
 #include <stdint.h>

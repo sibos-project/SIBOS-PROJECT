@@ -1,10 +1,10 @@
-#include "sd_card_test.h"
+#include "device_tests/sd_card_test.h"
 
 #include <stdio.h>
 #include <string.h>
 
 #include "sd_card.h"
-#include "terminal_test_common.h"
+#include "device_tests/terminal_test_common.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 

@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-NOT%20VERIFIED-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Implemented-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-actual_test%20%2B%20virtual_test%20passed-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -11,8 +11,6 @@
 [![ESP-IDF Docs](https://img.shields.io/badge/ESP--IDF-Documentation-E7352C?style=for-the-badge&logo=espressif)](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32s3/)
 
 </div>
-
-<!-- TODO: Replace the Status and Build badge values with verified project/module values. -->
 
 The storage component owns mounted-card access, shared FATFS serialization,
 and the storage browser APIs used by the LVGL and web File Managers. It also
@@ -63,6 +61,10 @@ provides append-only text/CSV primitives for the telemetry component.
   Uploads stream in 1 KiB chunks to a same-directory temporary file and are
   renamed only after a successful flush/close. Existing files are never
   intentionally overwritten, and folder deletion is never recursive.
+
+## Current hardware verification note
+
+Both `actual_test` and `virtual_test` firmware builds pass. In the physical `actual_test` startup check on 2026-12-25, LittleFS mounted successfully but the SD card did not mount (`ESP_ERR_TIMEOUT` during SDSPI initialization, with a GPIO48 conflict warning). The `card diag` command correctly reported that the card was not mounted and did not attempt to mount or modify it. Treat SD-card runtime operation as pending hardware investigation; a successful firmware build does not establish that the card or shared GPIO48 wiring is healthy.
 
 ## Telemetry layout
 

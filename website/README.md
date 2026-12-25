@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-NOT%20VERIFIED-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-Preview%20%2B%204%20profiles%20passed-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -12,8 +12,6 @@
 
 </div>
 
-<!-- TODO: Replace the Status and Build badge values with verified project/module values. -->
-
 The browser UI source of truth is this directory:
 
 - `index.html` — responsive dashboard, page sections and authentication gate.
@@ -21,7 +19,7 @@ The browser UI source of truth is this directory:
 - `js/` — ordered JavaScript sections: `core.js`, `weather.js`, `dashboard.js`, `storage.js`, `clients.js`, `accounts.js`, `controls-auth.js`, `terminal.js` and `app.js`.
 - `webfonts/` — locally hosted Font Awesome Free Solid and Brands webfonts and their license. The CSS deliberately includes only the Solid glyph mappings used by this dashboard plus the GitHub and Google Drive brand glyphs used by Learn more.
 
-The CSS and JavaScript source files are concatenated by `components/web_server/CMakeLists.txt` during CMake configuration. Firmware embeds and serves one `/css/style.css` bundle and one `/js/app.js` bundle, plus the locally hosted `/webfonts/fa-solid-900-v2.woff2` and `/webfonts/fa-brands-400.woff2` Font Awesome assets. The QR artwork and its vector center marks in `assets/` are also embedded and served from same-origin `/assets/*.svg` routes for the Learn more dialog. The browser does not depend on an external icon CDN, and the existing same-origin content-security policy remains in place. CMake tracks the source modules, font and SVG files as configure dependencies, so edits are picked up on the next build.
+The CSS and JavaScript source files are concatenated by `components/web_server/CMakeLists.txt` during CMake configuration. The static preview generator and all four firmware profile builds passed after the current website layout update; the static preview does not exercise authenticated device APIs or replace browser-based interaction testing. Firmware embeds and serves one `/css/style.css` bundle and one `/js/app.js` bundle, plus the locally hosted `/webfonts/fa-solid-900-v2.woff2` and `/webfonts/fa-brands-400.woff2` Font Awesome assets. The QR artwork and its vector center marks in `assets/` are also embedded and served from same-origin `/assets/*.svg` routes for the Learn more dialog. The browser does not depend on an external icon CDN, and the existing same-origin content-security policy remains in place. CMake tracks the source modules, font and SVG files as configure dependencies, so edits are picked up on the next build.
 
 ## Icon sources and attribution
 

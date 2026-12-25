@@ -1,4 +1,4 @@
-menu "Terminal device test suite"
+menu "Terminal console and device diagnostics"
     depends on SIBOS_APPLICATION_FEATURES_ENABLE
 
     config TERMINAL_COMMAND_ENABLE

@@ -5,6 +5,12 @@ sibos_config_get(WEB_SERVER_ENABLE SIBOS_CFG_WEB_SERVER_ENABLE)
 if(SIBOS_CFG_WEB_SERVER_ENABLE)
     set(web_server_source
         "src/web_server.c"
+        "src/web_assets.c"
+        "src/web_terminal.c"
+        "src/web_telemetry.c"
+        "src/web_nvs.c"
+        "src/web_storage.c"
+        "src/web_clients.c"
         "src/web_auth.c"
         "src/web_ota.c"
         "src/web_flash_files.c"

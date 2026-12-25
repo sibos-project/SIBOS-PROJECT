@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-NOT%20VERIFIED-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Diagnostic%20utility-blue?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-ESP--IDF%20build%20passed-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -11,8 +11,6 @@
 [![ESP-IDF Docs](https://img.shields.io/badge/ESP--IDF-Documentation-E7352C?style=for-the-badge&logo=espressif)](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32s3/)
 
 </div>
-
-<!-- TODO: Replace the Status and Build badge values with verified project/module values. -->
 
 This is an independent ESP-IDF application for the ESP32-S3. It is deliberately
 kept outside the main project's component tree and is not linked into
@@ -81,7 +79,9 @@ partition table. It is not an OTA update. Keep the main project's firmware
 build available so it can be flashed again after the diagnostic.
 
 The diagnostic app uses its own build directory and sdkconfig, so building it
-does not overwrite `build/actual_last` or the main firmware configuration.
+does not overwrite `build/actual_last` or the main firmware configuration. The
+ESP-IDF build passed; this firmware was not flashed, so AP association and DHCP
+runtime behavior have not been verified on the board.
 
 ## Comparison notes
 

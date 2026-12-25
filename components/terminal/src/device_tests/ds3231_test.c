@@ -1,7 +1,7 @@
-#include "ds3231_test.h"
+#include "device_tests/ds3231_test.h"
 
 #include "ds3231_device.h"
-#include "terminal_test_common.h"
+#include "device_tests/terminal_test_common.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "project_config.h"

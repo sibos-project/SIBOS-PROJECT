@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-NOT%20VERIFIED-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-actual_test%20%2B%20virtual_test%20passed-success?style=for-the-badge)
 ![LVGL](https://img.shields.io/badge/LVGL-9.6-blue?style=for-the-badge)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -17,7 +17,7 @@ This ESP-IDF component owns the SIBOS application screens and reusable LVGL widg
 ## Responsibilities
 
 - Creates the application UI through `lvgl_master_create()`.
-- Owns dashboard, battery, charging/discharging, file manager, logged-user, and touch-test screens.
+- Owns the Dashboard, Weather, Charging, Main Battery, Discharging, MCU Battery, File Lists, Web Users, Firmware, and Terminal screens.
 - Provides common navigation, status bar, top panel, Wi-Fi configuration, and layout widgets.
 - Provides UI theme, language, and 12/24-hour time-format preferences.
 - Provides RTC editor and temperature-source configuration panels.
@@ -49,11 +49,16 @@ ui/
 | Screen | Header |
 |---|---|
 | Dashboard | `screens/dashboard_screen.h` |
-| Battery | `screens/battery_screen.h` |
+| Main Battery / MCU Battery | `screens/battery_screen.h` |
 | Charging | `screens/charging_screen.h` |
 | Discharging | `screens/discharging_screen.h` |
 | File Manager | `screens/file_manager_screen.h` |
-| Logged Users | `screens/logged_users_screen.h` |
+| Logged Users / Web Users | `screens/logged_users_screen.h` |
+| Firmware | `screens/firmware_screen.h` |
+| Weather | `screens/weather_screen.h` |
+| Terminal | `screens/terminal_screen.h` |
+
+`screens/ui_hello.h` / `src/screens/ui_hello.cpp` is retained as a standalone hello-world/demo screen; it is not one of the ten sidebar pages. The active sidebar order is Home, Weather, Charging, Main Battery, Discharging, MCU Battery, File Lists, Web Users, Firmware, Terminal.
 
 ## Shared widgets and preferences
 

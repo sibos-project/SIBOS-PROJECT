@@ -19,10 +19,10 @@ This directory contains the application-owned ESP-IDF components and the locally
 |---|---|---|
 | `algorithm/` | Battery state-of-charge estimation and chemistry profiles | [README](algorithm/README.md) |
 | `common/` | Shared board pin map and cross-component definitions | [README](common/README.md) |
-| `control/` | Planned hardware/software control policies | [README](control/README.md) |
+| `control/` | Board output, physical-switch and buzzer ownership/arbitration | [README](control/README.md) |
 | `display/` | Display backend and application UI grouping | [README](display/README.md) |
 | `sensors/` | Board peripherals, sensor monitor, and shared measurement snapshots | [README](sensors/README.md) |
-| `storage/` | Read-only SD/NVS browser service | [README](storage/README.md) |
+| `storage/` | SPI3 SD/FATFS driver, LittleFS/storage manager, shared I/O locking and telemetry file primitives | [README](storage/README.md) |
 | `terminal/` | USB Serial/JTAG and web command console, log capture, and optional device diagnostics | [README](terminal/README.md) |
 | `sys_mon/` | Read-only memory, storage, and uptime telemetry | [README](sys_mon/README.md) |
 | `web_server/` | HTTP service, authentication, and embedded web assets | [README](web_server/README.md) |

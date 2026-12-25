@@ -1,4 +1,4 @@
-#include "terminal_test_common.h"
+#include "device_tests/terminal_test_common.h"
 
 #include <stdatomic.h>
 #include <string.h>

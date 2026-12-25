@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-NOT%20VERIFIED-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-4%20profiles%20%2B%20board%20smoke-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -11,8 +11,6 @@
 [![ESP-IDF Docs](https://img.shields.io/badge/ESP--IDF-Documentation-E7352C?style=for-the-badge&logo=espressif)](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32s3/)
 
 </div>
-
-<!-- TODO: Replace the Status and Build badge values with verified project/module values. -->
 
 ESP-IDF Wi-Fi lifecycle manager for STA connectivity, persistent networks, recovery Soft-AP and SNTP time.
 
@@ -25,7 +23,7 @@ ESP-IDF Wi-Fi lifecycle manager for STA connectivity, persistent networks, recov
 - If the station fails to connect at boot or later disconnects, the recovery AP remains available and the manager retries indefinitely with bounded exponential backoff (1, 2, 4, 8, 16, then 30 seconds).
 - If no network is saved, the recovery AP remains available so the user can enter another network from the device UI. During automatic retry backoff, the current saved network can be disconnected or replaced with another saved network.
 
-The default recovery AP SSID is `SIBOS-Setup`. By default, a random password is generated on first initialization and stored in the Wi-Fi manager NVS namespace. The password is shown on the device's Wi-Fi configuration page, but is not printed in the serial log. The AP uses `192.168.4.1`.
+The active physical profiles use the recovery AP SSID `SIBOS AP`; the SSID and password remain configurable. When the configured password is empty, a random password is generated on first initialization and stored in the Wi-Fi manager NVS namespace. The password is shown on the device's Wi-Fi configuration page, but is not printed in the serial log. The AP uses `192.168.4.1`.
 
 When the HTTP server component is enabled, its dashboard is reachable through the recovery AP at `http://192.168.4.1/` while the AP is active.
 
@@ -67,6 +65,12 @@ The UI can preview the synchronized local time and save it into the DS3231. The 
 - `wifi_manager_get_status()`: copy the latest thread-safe STA/AP connection snapshot.
 
 ESP-IDF event callbacks never access LVGL. The top panel polls manager state from the LVGL timer context and submits RTC updates through the existing device-monitor queue.
+
+Validation: `actual_test`, `actual_last`, `virtual_test`, and `virtual_last` all
+build successfully. The physical `actual_test` board smoke confirmed STA
+connectivity, the recovery SoftAP, DNS resolution, and TCP socket allocation.
+Reconnect/backoff, saved-network replacement, and full SNTP-to-DS3231 behavior
+remain separate end-to-end checks.
 
 ## Saved station reconnection
 

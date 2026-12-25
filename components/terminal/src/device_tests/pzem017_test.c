@@ -1,7 +1,7 @@
-#include "pzem017_test.h"
+#include "device_tests/pzem017_test.h"
 
 #include "pzem017.h"
-#include "terminal_test_common.h"
+#include "device_tests/terminal_test_common.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 

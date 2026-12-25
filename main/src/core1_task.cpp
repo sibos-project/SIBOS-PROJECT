@@ -17,7 +17,7 @@
 #include "lvgl_master.h"
 #include "project_config.h"
 #include "web_auth.h"
-#include "terminal_command.h"
+#include "console/terminal_command.h"
 #include "web_server.h"
 #if SIBOS_CFG_WEB_SERVER_ENABLE
 #include "web_ota.h"

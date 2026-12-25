@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-NOT%20VERIFIED-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Optional%20test%20suites-blue?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-profiles%20built%3B%20graphics%20tests%20not%20run-lightgrey?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -12,7 +12,7 @@
 
 </div>
 
-<!-- TODO: Replace the Status and Build badge values with verified project/module values. -->
+The default `actual_test` and `virtual_test` firmware profiles build successfully. The graphics-test source modules are included in both builds, but `GRAPHICS_TESTS_AUTO_START` is disabled, so the graphics launcher was not run during the board smoke test. The standalone per-device terminal test suite remains disabled (`TERMINAL_TESTS_ENABLE=0`); its hardware test checklist is still pending.
 
 The optional graphics test suite is registered as a standalone ESP-IDF component. The USB Serial/JTAG and web terminal runtime, log capture, and optional per-device diagnostics belong to [`components/terminal`](../components/terminal/README.md); its device-test modules are selected independently in Kconfig.
 
@@ -67,18 +67,21 @@ All LVGL calls must remain on the LVGL-owning Core 1 task. Do not call these
 screen functions from Core 0 or from an ISR. The Back button returns to the
 launcher; test-owned LVGL timers are deleted with their screens.
 
-## Terminal device tests
+## Terminal device diagnostics
 
-Enable **Build standalone terminal device tests** under **Terminal device test
-suite**. Each device has a separate source and public header:
+The USB/web command console and optional per-device test component live in
+[`components/terminal`](../components/terminal/README.md). Enable **Build
+standalone terminal device tests** under **Terminal console and device
+diagnostics**. Each device has a separate source and public header:
 
 | Device | Header | Source |
 |---|---|---|
-| INA226 | `ina226_test.h` | `ina226_test.c` |
-| DS3231 | `ds3231_test.h` | `ds3231_test.c` |
-| SPI3 SD card | `sd_card_test.h` | `sd_card_test.c` |
-| PZEM-004T | `pzem004t_test.h` | `pzem004t_test.c` |
-| PZEM-017 | `pzem017_test.h` | `pzem017_test.c` |
+| INA226 | `device_tests/ina226_test.h` | `device_tests/ina226_test.c` |
+| DS3231 | `device_tests/ds3231_test.h` | `device_tests/ds3231_test.c` |
+| DS18B20 | `device_tests/ds18b20_test.h` | `device_tests/ds18b20_test.c` |
+| SPI3 SD card | `device_tests/sd_card_test.h` | `device_tests/sd_card_test.c` |
+| PZEM-004T | `device_tests/pzem004t_test.h` | `device_tests/pzem004t_test.c` |
+| PZEM-017 | `device_tests/pzem017_test.h` | `device_tests/pzem017_test.c` |
 
 Each device exposes the same four-function interface, with its own device
 prefix:
@@ -90,8 +93,8 @@ ina226_test_stop();        // deinitialize
 ina226_test_is_started(); // query test state
 ```
 
-Replace `ina226` with `ds3231`, `sd_card`, `pzem004t` or `pzem017` for
-the other devices. Include only the device header you need. You can therefore
+Replace `ina226` with `ds3231`, `ds18b20`, `sd_card`, `pzem004t` or
+`pzem017` for the other devices. Include only the device header you need. You can therefore
 test one device at a time, or call several device start functions from the
 same task or from tasks pinned to different cores.
 
@@ -102,7 +105,7 @@ held. These functions must be called from task context, not from an ISR.
 Avoid calling the regular `device_monitor` at the same time: it owns the same
 physical driver instances.
 
-The aggregate API in `terminal_tests.h` is convenient when testing all
+The aggregate API in `components/terminal/include/device_tests/terminal_tests.h` is convenient when testing all
 selected devices:
 
 ```c
@@ -115,8 +118,9 @@ The aggregate startup attempts every selected device even when one fails.
 Each later aggregate poll retries initialization for devices that are still
 unavailable; one disconnected sensor does not block the remaining tests.
 Select devices individually with `TERMINAL_TESTS_INA226`,
-`TERMINAL_TESTS_DS3231`, `TERMINAL_TESTS_SD_CARD`,
-`TERMINAL_TESTS_PZEM004T` and `TERMINAL_TESTS_PZEM017`.
+`TERMINAL_TESTS_DS3231`, `TERMINAL_TESTS_DS18B20`,
+`TERMINAL_TESTS_SD_CARD`, `TERMINAL_TESTS_PZEM004T` and
+`TERMINAL_TESTS_PZEM017`.
 
 Enable **Run selected terminal tests on Core 0 at startup** to make
 `core0_task` start and poll the selected tests automatically. Enabling the
@@ -169,7 +173,7 @@ Commands are case-insensitive:
 | `pzdc check` | Show PZEM-017 connectivity and recovery status |
 | `pzac check` | Show PZEM-004T connectivity and recovery status |
 | `card check` | Check the SD card by mounting at `/sdcard` without formatting |
-| `card diag` | Compare 7/8 December directory entries and read-only file opens; no card writes or repairs |
+| `card diag` | Inspect the current-date telemetry directory with read-only listing/stat/open/read checks; no card writes or repairs |
 | `disp check` | Query Display/LVGL state on Core 1 |
 | `ina data`, `rtc data`, `dsb data`, `pzdc data`, `pzac data` | Print the latest published measurements |
 | `wifi status` | Show STA/AP state, SSID, assigned IP and disconnect information |
@@ -184,7 +188,7 @@ Commands are case-insensitive:
 | `ina data core1` | Request the same latest snapshot through Core 1 |
 | `help` | Show the command list |
 
-The `card diag` command is a targeted, read-only investigation for the December 7/8 telemetry directories. It holds the shared SD I/O lock while listing directory entries and measuring `stat`, read-only `open`, and a 32-byte `read` for the three CSV files. Entry names are escaped in the diagnostic log. It does not create, truncate, write, delete, format or repair anything. Run it from the USB Serial/JTAG command console and preserve the `terminal_command` SD diagnostic log lines.
+The `card diag` command is a targeted, read-only investigation of the current local-date directory under `SIBOS/Telemetry/YYYY/MM/DD`. It requires a valid synchronized date and holds the shared SD I/O lock while listing directory entries and measuring `stat`, read-only `open`, and a 32-byte `read` for the three CSV files. Entry names are escaped in the diagnostic log. It does not create, truncate, write, delete, format or repair anything. Run it from the USB Serial/JTAG command console and preserve the `terminal_storage` SD diagnostic log lines.
 
 The measurement commands accept an optional `core0` or `core1` suffix.
 Without one, requests are handled by Core 0. A `check` command never accepts

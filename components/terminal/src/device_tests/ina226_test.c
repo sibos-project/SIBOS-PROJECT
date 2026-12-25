@@ -1,8 +1,8 @@
-#include "ina226_test.h"
+#include "device_tests/ina226_test.h"
 
 #include "project_config.h"
 #include "ina226_device.h"
-#include "terminal_test_common.h"
+#include "device_tests/terminal_test_common.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 

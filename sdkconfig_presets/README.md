@@ -2,7 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-4%20paired%20profiles%20passed-success?style=for-the-badge)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 ![Presets](https://img.shields.io/badge/Presets-6-blue?style=for-the-badge)
 
@@ -24,13 +25,13 @@ This directory stores the tracked default configuration baselines used by the pr
 | `sdkconfig.defaults.virtual_last` | QEMU | Kconfig | Later/optimized virtual configuration |
 | `sdkconfig.defaults.virtual_test` | QEMU | C macros | Virtual test configuration |
 
-All six presets target ESP32-S3. Only actual_test and virtual_test use the central C-macro table for SIBOS application-level settings; the four first/last presets retain the original Kconfig behavior. ESP-IDF settings and the actual-versus-virtual display backend and buffering choices remain in each preset's Kconfig defaults in every case. When a native splash-only macro is enabled, root CMake selects a separate generated sdkconfig and appends the standalone_splash defaults; this disables LWIP only for the reduced no-network splash build.
+All six presets target ESP32-S3. `actual_test` and `virtual_test` use the central C-macro table for SIBOS application-level settings; `actual_last` and `virtual_last` use Kconfig but intentionally mirror the corresponding test profile's application behavior. The first presets remain the original Kconfig baselines. ESP-IDF settings, the actual-versus-virtual display backend, and buffering choices remain in each preset's Kconfig defaults in every case. When a native splash-only macro is enabled, root CMake selects a separate generated sdkconfig and appends the standalone_splash defaults; this disables LWIP only for the reduced no-network splash build.
 
 ## Configuration ownership
 
 - Keep reusable defaults in the tracked `sdkconfig.defaults.<preset>` files.
 - Keep generated `sdkconfig` files local; do not overwrite one preset with another by copying stale generated state.
-- For actual_test and virtual_test, edit SIBOS application settings in components/common/include/project_config.h; for the first/last presets, edit the owning component's Kconfig/menuconfig settings as before.
+- For `actual_test` and `virtual_test`, edit SIBOS application settings in `components/common/include/project_config.h` and build-graph switches in `project_build_config.h`. Keep the paired `actual_last` and `virtual_last` Kconfig values behaviorally aligned with those macros; diagnostic-only modes should remain off in the release presets.
 - Keep ESP-IDF, target, display backend, and buffering options in the preset's Kconfig defaults for all presets.
 - When adding or renaming a preset, update this index and the build workflow that selects it.
 
@@ -40,7 +41,7 @@ All six presets target ESP32-S3. Only actual_test and virtual_test use the centr
 2. Select the intended preset explicitly.
 3. Review component-specific Kconfig options, especially Wi-Fi, display, and external devices.
 4. Keep the build directory associated with the matching preset.
-5. Record the actual build result before changing the Build badge in a module README.
+5. Record the actual build result before changing a Build badge. The current `actual_test`, `actual_last`, `virtual_test`, and `virtual_last` profiles all build successfully. The older `actual_first` and `virtual_first` baselines were not part of this verification pass.
 
 ## Related documentation
 

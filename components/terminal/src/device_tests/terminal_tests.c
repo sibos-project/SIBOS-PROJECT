@@ -1,25 +1,25 @@
-#include "terminal_tests.h"
+#include "device_tests/terminal_tests.h"
 
 #include "project_config.h"
 #include "esp_log.h"
 
 #if SIBOS_CFG_TERMINAL_TESTS_INA226
-#include "ina226_test.h"
+#include "device_tests/ina226_test.h"
 #endif
 #if SIBOS_CFG_TERMINAL_TESTS_DS3231
-#include "ds3231_test.h"
+#include "device_tests/ds3231_test.h"
 #endif
 #if SIBOS_CFG_TERMINAL_TESTS_DS18B20
-#include "ds18b20_test.h"
+#include "device_tests/ds18b20_test.h"
 #endif
 #if SIBOS_CFG_TERMINAL_TESTS_SD_CARD
-#include "sd_card_test.h"
+#include "device_tests/sd_card_test.h"
 #endif
 #if SIBOS_CFG_TERMINAL_TESTS_PZEM004T
-#include "pzem004t_test.h"
+#include "device_tests/pzem004t_test.h"
 #endif
 #if SIBOS_CFG_TERMINAL_TESTS_PZEM017
-#include "pzem017_test.h"
+#include "device_tests/pzem017_test.h"
 #endif
 
 

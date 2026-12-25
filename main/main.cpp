@@ -64,7 +64,7 @@ extern "C" void app_main(void)
 #include "sd_card.h"
 #endif
 #include "sys_mon.h"
-#include "terminal_log.h"
+#include "console/terminal_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 

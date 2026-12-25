@@ -1,4 +1,4 @@
-#include "terminal_log.h"
+#include "console/terminal_log.h"
 
 #include <stdarg.h>
 #include <stdio.h>

@@ -2,8 +2,8 @@
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-TODO-lightgrey?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-Host%20tools%20only-lightgrey?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-Host%20syntax%20checks%20passed-success?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-Linux%20%2F%20Host-blue?style=for-the-badge)
 
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/nurfaiz-nuh/SIBOS-PROJECT)
@@ -53,6 +53,13 @@ python3 tools/qemu_mouse_bridge.py --help
 ```
 
 The bridge is a development aid; it does not become part of the ESP32 firmware image.
+
+Host-side validation: `qemu_mouse_bridge.py` passes Python bytecode compilation
+and `generate_web_cert.sh` passes Bash syntax validation. A CLI/runtime check of
+the mouse bridge also requires the declared `pynput` dependency; it was not
+available in the current ESP-IDF Python environment, so live mouse forwarding
+was not verified in this pass. Certificate generation was not run because it
+writes local CA/server key material into the certificate directory.
 
 ## Documentation and safety
 

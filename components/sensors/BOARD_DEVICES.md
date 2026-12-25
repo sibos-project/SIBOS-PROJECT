@@ -114,8 +114,9 @@ Two independent access methods are available:
    not broadcast. When full, the publisher discards the oldest sample to keep
    the queue current.
 
-Core 0 owns device polling and publishes a combined snapshot once per second.
-Core 1 drains the queue without blocking its LVGL loop. LVGL widgets can map
+Core 0 owns device polling and publishes a combined snapshot at the configured
+monitor interval (2,000 ms in the active physical profiles). Core 1 drains the
+queue without blocking its LVGL loop. LVGL widgets can map
 these snapshot fields to labels/gauges; do not perform I2C/UART transactions
 inside LVGL callbacks.
 
@@ -138,10 +139,17 @@ if (device_data_get_snapshot(&values, 0) == ESP_OK) {
 
 ## Default startup policy and hardware-specific setup
 
-The Core-0 monitor currently enables DS3231 with 1 Hz SQW, INA226, and both
-PZEM drivers. The PZEM-017 defaults to automatic direction mode for the pictured
-four-UART-pin adapter; no RTS pin is required. Manual RTS half-duplex remains
-available by selecting `PZEM017_DIRECTION_MANUAL_RTS`.
+The active physical `actual_test` and `actual_last` profiles currently enable
+DS3231 with 1 Hz SQW, INA226, DS18B20, the ESP32 die-temperature sensor, and the
+SD-card support path. PZEM-004T and PZEM-017 are intentionally disabled in both
+profiles and their source files are not compiled by those builds. Keep both
+PZEM drivers marked **NOT VERIFIED** until each is enabled in a dedicated build
+and tested with its actual meter/interface hardware.
+
+When enabled, PZEM-017 defaults to automatic direction mode for a compatible
+auto-direction RS485 adapter; no RTS pin is required in that mode. Manual RTS
+half-duplex remains available by selecting `PZEM017_DIRECTION_MANUAL_RTS` and
+assigning/wiring a valid `BOARD_UART_RTS` pin.
 
 PZEM-004T remains protected from GPIO19/20 whenever
 `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG_ENABLED` or
