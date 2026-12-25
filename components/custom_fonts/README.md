@@ -1,7 +1,10 @@
 # Custom Inter, Material Symbols and terminal fonts
 
 This ESP-IDF component contains generated LVGL bitmap fonts used by the
-application UI.
+application UI. The `*_last` and `*_test` profiles use its Inter family for
+ordinary UI text. The `*_first` profiles use built-in LVGL Montserrat for
+ordinary text instead, but continue using this component for Material Symbols,
+terminal monospace, and other custom icon glyphs.
 
 ## Included variants
 
@@ -26,8 +29,10 @@ do not need Node.js or font converters.
 
 ## Use from C
 
-Include `custom_fonts.h` and request an exact size/weight or one of the
-special-purpose fonts:
+Include `custom_fonts.h` to request an exact Inter size/weight or one of the
+special-purpose fonts. Shared application text should normally use the
+`ui_fonts.h` `UI_FONT_*` wrappers so the selected preset can choose its text
+family without changing icon/symbol font requests:
 
 ```c
 #include "custom_fonts.h"

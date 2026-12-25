@@ -468,7 +468,7 @@ static void w_day_set_placeholder(w_day_t *card, size_t slot,
 {
     if (card == NULL || card->root == NULL) return;
 
-    char relative_day[12];
+    char relative_day[16];
     if (date_text != NULL && date_text[0] != '\0') {
         w_text(card->date, date_text);
     } else {

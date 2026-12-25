@@ -66,6 +66,10 @@ ui/
 - `widgets/top_panel/` owns the top-panel composition, Wi-Fi credentials form, RTC editor, and temperature-source settings.
 - `widgets/shared/` owns `ui_components`, `ui_fonts`, `ui_language`, `ui_theme`, and `ui_time_format` APIs used across screens and widgets.
 - `widgets/charts/` and `widgets/weather/` hold chart-specific helpers and weather artwork respectively.
+
+### UI typography profiles
+
+The shared `widgets/shared/ui_fonts.h` wrappers select the ordinary UI text family. `actual_first` and `virtual_first` enable `CONFIG_LVGL_UI_USE_BUILTIN_MONTSERRAT` and use LVGL's built-in Montserrat as the before-optimization typography baseline. `actual_last`, `virtual_last`, `actual_test`, and `virtual_test` leave that option disabled and use the generated Inter family with Regular, Medium, Semibold, and Bold variants. Montserrat provides a single regular face, so weight variants share that face in the first profiles; sizes 7 and 9 px map to the nearest available built-in sizes. This selection does not disable Material Symbols, terminal monospace, custom SVGs, or other graphical assets.
 - `screens/terminal_screen.*` is only the LVGL terminal page; the command/log service is in [`components/terminal`](../../terminal/README.md).
 
 ## Battery and weather glyph test

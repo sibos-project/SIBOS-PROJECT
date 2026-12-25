@@ -92,10 +92,14 @@ static void splash_draw(const char *firmware_version)
     qemu.drawString("SIBOS", center_x, title_y);
 
     /*
-     * Additional font-family sample: this exercises LovyanGFX's GFX-font
-     * renderer alongside the RLE-font renderer used by Font4 above.
+     * The *_first profiles retain the original RLE Font2 subtitle. Later
+     * profiles use FreeSansBold9pt7b as the newer GFX-font sample.
      */
+#if CONFIG_DISPLAY_SPLASH_USE_ORIGINAL_FONTS
+    qemu.setFont(&fonts::Font2);
+#else
     qemu.setFont(&fonts::FreeSansBold9pt7b);
+#endif
     qemu.setTextColor(secondary, background);
     qemu.drawString("ESP32-S3 CONTROL SYSTEM", center_x, subtitle_y);
 

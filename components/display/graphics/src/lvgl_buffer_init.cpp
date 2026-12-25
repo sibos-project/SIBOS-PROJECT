@@ -33,10 +33,20 @@ static const char *TAG = "LVGL_BUFFER_INIT";
         uint32_t stride = lv_draw_buf_width_to_stride(h_res, DISPLAY_PORT_DRAW_COLOR_FORMAT);
         size_t buffer_size = stride * v_res;  // Always full frame
 
-        // Single buffer, no DMA caps
-        void *buf1 = heap_caps_malloc(buffer_size, MALLOC_CAP_INTERNAL);
+        // Preserve the legacy single/full-frame/no-DMA path, but prefer PSRAM
+        // so the 320x240 frame does not consume the internal heap needed by
+        // Wi-Fi, peripherals, and the LVGL service task. Fall back to internal
+        // RAM on targets without a usable PSRAM heap.
+        void *buf1 = heap_caps_malloc(
+            buffer_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        const char *buffer_memory = "PSRAM";
         if (buf1 == nullptr) {
-            ESP_LOGE(TAG, "Legacy buffer allocation failed");
+            buf1 = heap_caps_malloc(buffer_size, MALLOC_CAP_INTERNAL);
+            buffer_memory = "internal RAM";
+        }
+        if (buf1 == nullptr) {
+            ESP_LOGE(TAG, "Legacy full-frame buffer allocation failed (%u bytes)",
+                     (unsigned)buffer_size);
             return nullptr;
         }
 
@@ -50,8 +60,9 @@ static const char *TAG = "LVGL_BUFFER_INIT";
         lv_display_set_color_format(disp, DISPLAY_PORT_DRAW_COLOR_FORMAT);
         lv_display_set_buffers(disp, buf1, NULL, (uint32_t)buffer_size, LV_DISPLAY_RENDER_MODE_FULL);
 
-        ESP_LOGI(TAG, "Legacy buffering ready: %ux%u, %u bytes, single buffer, no DMA",
-                h_res, v_res, (unsigned)buffer_size);
+        ESP_LOGI(TAG,
+                 "Legacy buffering ready: %ux%u, %u bytes, single buffer, no DMA, %s",
+                 h_res, v_res, (unsigned)buffer_size, buffer_memory);
 
         return disp;
     }

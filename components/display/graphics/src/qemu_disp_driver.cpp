@@ -315,7 +315,15 @@ static void qemu_splash_draw(uint16_t width, uint16_t height,
     qemu.drawString("SIBOS", center_x,
                      height * 46 / 100 - content_shift_y);
 
+    /* Match the physical splash-font selector in the full QEMU application.
+     * The *_first baselines use the original LovyanGFX Font2 subtitle, while
+     * *_last and *_test retain the newer FreeSansBold GFX-font subtitle.
+     */
+#if CONFIG_DISPLAY_SPLASH_USE_ORIGINAL_FONTS
+    qemu.setFont(&fonts::Font2);
+#else
     qemu.setFont(&fonts::FreeSansBold9pt7b);
+#endif
     qemu.setTextColor(qemu.color888(157, 179, 197),
                        qemu.color888(18, 31, 46));
     qemu.drawString("ESP32-S3 CONTROL SYSTEM",

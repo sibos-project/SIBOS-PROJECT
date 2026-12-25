@@ -79,6 +79,15 @@ menu "Display port"
 
     endchoice
 
+    config DISPLAY_SPLASH_USE_ORIGINAL_FONTS
+        bool "Use original LovyanGFX splash-screen fonts"
+        default n
+        help
+            Restore the original splash typography used by the early SIBOS UI:
+            Font4 for the SIBOS title, Font2 for the subtitle and status, and
+            Font0 for the firmware version. The *_first presets select this
+            option; *_last and *_test retain the newer FreeSansBold subtitle.
+
     choice DISPLAY_ILI9341_GAMMA_PROFILE
         prompt "ILI9341 gamma profile"
         depends on DISPLAY_PORT_BACKEND_LGFX

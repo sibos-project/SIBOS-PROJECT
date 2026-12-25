@@ -22,6 +22,10 @@ This ESP-IDF component owns the LVGL display-port integration. It supports the p
 | `CONFIG_DISPLAY_PORT_BACKEND_QEMU` | Virtual RGB panel for QEMU |
 | `CONFIG_DISPLAY_PORT_BACKEND_NONE` | No active display backend |
 
+## Splash typography
+
+`CONFIG_DISPLAY_SPLASH_USE_ORIGINAL_FONTS` selects the original splash typography for the `*_first` baselines: `Font4` for the SIBOS title, `Font2` for the subtitle and status, and `Font0` for the firmware version. The `*_last` and `*_test` profiles retain the newer `FreeSansBold9pt7b` subtitle. The physical LovyanGFX renderer and both QEMU splash paths use the same selector so their splash typography stays aligned. In the full application, QEMU draws its boot splash in `src/qemu_disp_driver.cpp`; `src/qemu_splash_boot.cpp` is the separate standalone native splash-test path.
+
 Backend and panel dimensions are selected under the **Display port** Kconfig menu. Physical signal assignments must come from `components/common/include/board_config.h`; do not add a second copy of the board pin map here.
 
 ## Responsibilities
@@ -60,7 +64,7 @@ graphics/
 
 - `DISPLAY_PORT_H_RES` and `DISPLAY_PORT_V_RES` define the display dimensions.
 - `DISPLAY_PORT_COLOR_FORMAT` selects RGB565 or the high-color path.
-- `DISPLAY_PORT_BUFFERING` selects legacy or optimized buffering.
+- `DISPLAY_PORT_BUFFERING` selects legacy or optimized buffering. The legacy path remains one full-frame buffer with no DMA; it prefers non-DMA PSRAM and falls back to internal RAM. The optimized path uses the configured partial double/triple buffers and DMA-capable memory policy.
 - The physical backend can enable per-channel RGB calibration.
 - The Core-1 task currently supplies its runtime buffer count/line configuration to `display_port_init()`.
 
@@ -68,7 +72,7 @@ See `Kconfig` for the complete option list and defaults.
 
 ## Memory and task ownership
 
-Display initialization and LVGL execution are performed by `core1_task` on Core 1. The selected backend allocates buffers according to the configured memory policy (the current Core-1 setup requests PSRAM and partial rendering). Keep LVGL and display callbacks on the LVGL-owning task/core unless the port explicitly provides a thread-safe mechanism.
+Display initialization and LVGL execution are performed by `core1_task` on Core 1. The optimized Core-1 path currently requests PSRAM and partial rendering. The `*_first` legacy baseline instead allocates one complete 320x240 frame in PSRAM (with internal-RAM fallback) and does not use DMA; this retains the older full-frame rendering behavior without reserving a large contiguous block of internal SRAM. Keep LVGL and display callbacks on the LVGL-owning task/core unless the port explicitly provides a thread-safe mechanism.
 
 ## Board-specific notes
 

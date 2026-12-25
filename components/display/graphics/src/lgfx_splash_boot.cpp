@@ -99,10 +99,14 @@ static void splash_draw_full(const char *firmware_version,
     lcd.drawString("SIBOS", center_x, title_y);
 
     /*
-     * Additional font-family sample: this exercises LovyanGFX's GFX-font
-     * renderer alongside the RLE-font renderer used by Font4 above.
+     * The *_first profiles retain the original RLE Font2 subtitle. Later
+     * profiles use FreeSansBold9pt7b as the newer GFX-font sample.
      */
+#if CONFIG_DISPLAY_SPLASH_USE_ORIGINAL_FONTS
+    lcd.setFont(&fonts::Font2);
+#else
     lcd.setFont(&fonts::FreeSansBold9pt7b);
+#endif
     lcd.setTextColor(secondary, background);
     lcd.drawString("ESP32-S3 CONTROL SYSTEM", center_x, subtitle_y);
 
