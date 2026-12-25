@@ -30,8 +30,8 @@ else()
         common
     )
     list(APPEND sources
-        core0_task.c
-        core1_task.cpp
+        src/core0_task.c
+        src/core1_task.cpp
     )
 
     list(APPEND requires
@@ -49,8 +49,6 @@ else()
         esp_timer
     )
 endif()
-
-list(TRANSFORM sources PREPEND "src/")
 
 idf_component_register(
     SRCS ${sources}

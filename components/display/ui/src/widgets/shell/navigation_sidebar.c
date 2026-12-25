@@ -1,7 +1,7 @@
-#include "widgets/navigation_sidebar.h"
-#include "widgets/ui_fonts.h"
-#include "widgets/ui_components.h"
-#include "widgets/ui_theme.h"
+#include "widgets/shell/navigation_sidebar.h"
+#include "widgets/shared/ui_fonts.h"
+#include "widgets/shared/ui_components.h"
+#include "widgets/shared/ui_theme.h"
 #include "custom_fonts.h"
 
 #include <stdio.h>

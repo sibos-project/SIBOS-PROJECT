@@ -1,9 +1,9 @@
 #include "screens/firmware_screen.h"
 
-#include "widgets/ui_components.h"
-#include "widgets/ui_fonts.h"
-#include "widgets/ui_theme.h"
-#include "widgets/ui_language.h"
+#include "widgets/shared/ui_components.h"
+#include "widgets/shared/ui_fonts.h"
+#include "widgets/shared/ui_theme.h"
+#include "widgets/shared/ui_language.h"
 #include "web_auth.h"
 #include "web_ota.h"
 #include "project_config.h"
@@ -604,7 +604,7 @@ static bool firmware_screen_open_restart_popup(void)
     s_restart_action_button = ui_button_create_cancelable(dialog);
     if (s_restart_action_button != NULL) {
         lv_obj_set_size(s_restart_action_button, 220, 46);
-        lv_obj_align(s_restart_action_button, LV_ALIGN_TOP_MID, 0, 58);
+        lv_obj_align(s_restart_action_button, LV_ALIGN_TOP_MID, 0, 70);
         lv_obj_set_style_bg_color(s_restart_action_button,
                                   lv_color_hex(UI_COLOR_ORANGE), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(s_restart_action_button, LV_OPA_COVER,
@@ -648,7 +648,7 @@ static bool firmware_screen_open_restart_popup(void)
                                     LV_PART_MAIN);
         lv_obj_set_style_text_align(s_restart_status_label,
                                     LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-        lv_obj_align(s_restart_status_label, LV_ALIGN_TOP_MID, 0, 116);
+        lv_obj_align(s_restart_status_label, LV_ALIGN_TOP_MID, 0, 150);
         lv_obj_set_clickable(s_restart_status_label, false);
     }
 

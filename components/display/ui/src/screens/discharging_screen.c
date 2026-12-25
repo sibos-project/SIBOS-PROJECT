@@ -1,5 +1,5 @@
 #include "screens/discharging_screen.h"
-#include "widgets/ui_components.h"
+#include "widgets/shared/ui_components.h"
 
 static ui_metric_card_t s_voltage;
 static ui_metric_card_t s_current;

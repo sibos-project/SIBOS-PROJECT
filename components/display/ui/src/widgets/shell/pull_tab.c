@@ -1,12 +1,12 @@
-#include "widgets/pull_tab.h"
-#include "widgets/ui_fonts.h"
+#include "widgets/shell/pull_tab.h"
+#include "widgets/shared/ui_fonts.h"
 
 #include <stdint.h>
 
 #include "esp_attr.h"
 
-#include "widgets/ui_components.h"
-#include "widgets/ui_theme.h"
+#include "widgets/shared/ui_components.h"
+#include "widgets/shared/ui_theme.h"
 
 #define PULL_TAB_WIDTH  72
 #define PULL_TAB_HEIGHT 25

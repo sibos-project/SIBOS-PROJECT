@@ -23,6 +23,7 @@ This directory contains the application-owned ESP-IDF components and the locally
 | `display/` | Display backend and application UI grouping | [README](display/README.md) |
 | `sensors/` | Board peripherals, sensor monitor, and shared measurement snapshots | [README](sensors/README.md) |
 | `storage/` | Read-only SD/NVS browser service | [README](storage/README.md) |
+| `terminal/` | USB Serial/JTAG and web command console, log capture, and optional device diagnostics | [README](terminal/README.md) |
 | `sys_mon/` | Read-only memory, storage, and uptime telemetry | [README](sys_mon/README.md) |
 | `web_server/` | HTTP service, authentication, and embedded web assets | [README](web_server/README.md) |
 | `wifi_manager/` | Wi-Fi STA, recovery SoftAP, saved networks, and network time | [README](wifi_manager/README.md) |

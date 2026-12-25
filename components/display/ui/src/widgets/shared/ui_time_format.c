@@ -1,4 +1,4 @@
-#include "widgets/ui_time_format.h"
+#include "widgets/shared/ui_time_format.h"
 
 static bool s_use_24_hour_format;
 

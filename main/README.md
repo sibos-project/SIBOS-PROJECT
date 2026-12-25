@@ -12,19 +12,19 @@
 
 </div>
 
-This component contains `app_main()` and the two application tasks that coordinate networking, device monitoring, the HTTP service, the display port, and the LVGL application.
+This component keeps the application entry point at `main/main.cpp` and the long-lived Core-0/Core-1 task implementations under `main/src/`. The entry point selects startup mode and creates the task that coordinates networking, device monitoring, the HTTP service, the display port, and the LVGL application.
 
 ## Source layout
 
 ```text
 main/
+├── main.cpp                  # app_main() / application entry point
 ├── include/
 │   ├── core0_task.h
 │   └── core1_task.h
 ├── src/
-│   ├── main.cpp
-│   ├── core0_task.c
-│   └── core1_task.cpp
+│   ├── core0_task.c          # Core-0 service task
+│   └── core1_task.cpp        # Core-1 display / LVGL task
 ├── CMakeLists.txt
 └── idf_component.yml
 ```

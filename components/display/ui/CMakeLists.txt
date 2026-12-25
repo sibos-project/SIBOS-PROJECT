@@ -18,20 +18,23 @@ set(screens
 )
 
 set(widgets
-    insert_wifi.c
-    top_panel.c
+    # Top-panel pages and their Wi-Fi / RTC / temperature controls.
+    top_panel/insert_wifi.c
+    top_panel/top_panel.c
     top_panel/top_panel_config.c
     top_panel/rtc_editor.c
     top_panel/temperature_source.c
-    chart_gradient.c
-    ui_components.c
-    ui_theme.c
-    ui_time_format.c
-    ui_language.c
-    status_bar.c
-    pull_tab.c
-    navigation_sidebar.c
-    weather_twemoji.c
+    # Persistent application shell widgets.
+    shell/navigation_sidebar.c
+    shell/status_bar.c
+    shell/pull_tab.c
+    # Reusable chart and presentation helpers.
+    charts/chart_gradient.c
+    shared/ui_components.c
+    shared/ui_theme.c
+    shared/ui_time_format.c
+    shared/ui_language.c
+    weather/weather_twemoji.c
 )
 
 list(TRANSFORM master PREPEND "src/")

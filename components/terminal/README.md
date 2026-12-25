@@ -1,8 +1,8 @@
-# Terminal Device Tests
+# Terminal Console and Device Diagnostics
 
 <div align="center">
 
-![Status](https://img.shields.io/badge/Status-Optional%20Tests-blue?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Runtime%20Service-blue?style=for-the-badge)
 ![Build](https://img.shields.io/badge/Build-Not%20verified-lightgrey?style=for-the-badge)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -11,7 +11,7 @@
 
 </div>
 
-This optional ESP-IDF component provides per-device connectivity and measurement tests plus the USB Serial/JTAG command interface. It reuses the public sensor drivers rather than creating a second implementation of each hardware protocol.
+This ESP-IDF component provides the runtime USB Serial/JTAG and authenticated web command console, shared log capture, and optional per-device connectivity/measurement diagnostics. The command parser and log ring are part of the normal firmware; the individual device-test modules are selected through Kconfig. It reuses the public sensor drivers rather than creating a second implementation of each hardware protocol.
 
 ## Test modules
 
@@ -50,7 +50,7 @@ The same allow-listed command parser is available from the authenticated browser
 `weather apply` updates the firmware weather service for the current boot only; it does not write NVS or update the browser's localStorage form value. Use the browser's Apply Location button if you also want its saved form value synchronized.
 `net socket` is a short allocation/close probe, not a remote connection test. `net resolve HOST` tests DNS independently. `net diag HOST` runs both after printing STA/AP state. `weather diag` also resolves `api.open-meteo.com`, probes TCP socket allocation, and prints the existing current/minimum/largest heap measurements and task-stack watermarks. All commands run in the existing isolated terminal worker, not in the HTTPD request handler; the existing one-command-at-a-time and authenticated-role restrictions remain in force.
 
-See [tests/README.md](../README.md) for the command table and full cross-core behavior.
+See [project tests](../../tests/README.md) for the optional graphics suite, and [application tasks](../../main/README.md) for full cross-core ownership.
 
 ## LVGL Terminal page
 
@@ -81,8 +81,8 @@ underlying shared application log ring.
 ## Related documentation
 
 - [Parent test index](../README.md)
-- [Board sensor drivers](../../components/sensors/README.md)
-- [Board wiring notes](../../components/sensors/BOARD_DEVICES.md)
+- [Board sensor drivers](../sensors/README.md)
+- [Board wiring notes](../sensors/BOARD_DEVICES.md)
 - [Application tasks](../../main/README.md)
 
 

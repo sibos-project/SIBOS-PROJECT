@@ -14,10 +14,9 @@
 
 <!-- TODO: Replace the Status and Build badge values with verified project/module values. -->
 
-The tests are registered as normal ESP-IDF components from the project root
-CMake file. They are optional and selected independently in Kconfig.
+The optional graphics test suite is registered as a standalone ESP-IDF component. The USB Serial/JTAG and web terminal runtime, log capture, and optional per-device diagnostics belong to [`components/terminal`](../components/terminal/README.md); its device-test modules are selected independently in Kconfig.
 
-Focused guides: [graphics tests](graphics/README.md) and [terminal device tests](terminal/README.md).
+Focused guide: [graphics tests](rendering/README.md).
 
 ## Graphics tests
 

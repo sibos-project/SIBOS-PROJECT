@@ -1,5 +1,5 @@
 #include "screens/battery_screen.h"
-#include "widgets/ui_components.h"
+#include "widgets/shared/ui_components.h"
 
 typedef struct {
     ui_metric_card_t voltage;

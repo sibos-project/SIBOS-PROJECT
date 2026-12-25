@@ -1,5 +1,5 @@
 #include "widgets/top_panel/top_panel_config.h"
-#include "widgets/ui_fonts.h"
+#include "widgets/shared/ui_fonts.h"
 #include "custom_fonts.h"
 
 #include <stdio.h>
@@ -15,14 +15,14 @@
 #include "web_server.h"
 #include "device_data.h"
 #include "device_monitor.h"
-#include "widgets/status_bar.h"
+#include "widgets/shell/status_bar.h"
 #include "widgets/top_panel/rtc_editor.h"
 #include "widgets/top_panel/temperature_source.h"
-#include "widgets/ui_theme.h"
-#include "widgets/ui_theme_config.h"
-#include "widgets/ui_language.h"
-#include "widgets/ui_time_format.h"
-#include "widgets/ui_components.h"
+#include "widgets/shared/ui_theme.h"
+#include "widgets/shared/ui_theme_config.h"
+#include "widgets/shared/ui_language.h"
+#include "widgets/shared/ui_time_format.h"
+#include "widgets/shared/ui_components.h"
 
 static const char *TAG = "top_panel_config";
 

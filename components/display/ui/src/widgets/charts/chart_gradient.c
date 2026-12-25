@@ -1,4 +1,4 @@
-#include "widgets/chart_gradient.h"
+#include "widgets/charts/chart_gradient.h"
 
 /*
  * LVGL 9 area gradient, following lv_example_chart_area_gradient:

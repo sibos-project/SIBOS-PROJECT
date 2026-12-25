@@ -1,13 +1,12 @@
 cmake_minimum_required(VERSION 3.22)
 
-# Keep the developer test suites as independent ESP-IDF components. Their
-# source lists and dependencies follow the selected Kconfig or macro source.
+# Keep the nested display components and optional graphics test suite
+# explicitly registered; runtime terminal services live in components/.
 set(EXTRA_COMPONENT_DIRS
     # LVGL display components are grouped here for a single display subsystem.
     "${CMAKE_CURRENT_LIST_DIR}/components/display/graphics"
     "${CMAKE_CURRENT_LIST_DIR}/components/display/ui"
     "${CMAKE_CURRENT_LIST_DIR}/tests/rendering"
-    "${CMAKE_CURRENT_LIST_DIR}/tests/terminal"
 )
 
 # The preset selects only the SIBOS application-configuration source.

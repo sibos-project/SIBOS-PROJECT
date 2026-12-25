@@ -1,8 +1,8 @@
-#include "widgets/status_bar.h"
-#include "widgets/ui_fonts.h"
-#include "widgets/ui_components.h"
-#include "widgets/ui_language.h"
-#include "widgets/ui_theme.h"
+#include "widgets/shell/status_bar.h"
+#include "widgets/shared/ui_fonts.h"
+#include "widgets/shared/ui_components.h"
+#include "widgets/shared/ui_language.h"
+#include "widgets/shared/ui_theme.h"
 
 #include <stdio.h>
 #include <string.h>

@@ -1,9 +1,9 @@
-#include "widgets/ui_theme.h"
-#include "widgets/ui_fonts.h"
-#include "widgets/ui_theme_config.h"
+#include "widgets/shared/ui_theme.h"
+#include "widgets/shared/ui_fonts.h"
+#include "widgets/shared/ui_theme_config.h"
 
-#include "widgets/ui_components.h"
-#include "widgets/insert_wifi.h"
+#include "widgets/shared/ui_components.h"
+#include "widgets/top_panel/insert_wifi.h"
 #include "include/lvgl/themes/lv_theme_default.h"
 
 #include "esp_log.h"

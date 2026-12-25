@@ -5,13 +5,13 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "twemoji" / "weather"
-OUTPUT = ROOT / "src" / "widgets" / "weather_twemoji.c"
+OUTPUT = ROOT / "src" / "widgets" / "weather" / "weather_twemoji.c"
 NAMES = ("sun", "partly_cloudy", "cloud", "fog", "drizzle", "rain",
          "snow", "thunderstorm", "moon", "sunrise", "sunset")
 SIZE = 32
 
 lines = [
-    '#include "widgets/weather_twemoji.h"',
+    '#include "widgets/weather/weather_twemoji.h"',
     "",
 ]
 for name in NAMES:

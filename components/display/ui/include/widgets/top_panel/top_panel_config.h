@@ -4,9 +4,9 @@
 #include <stdbool.h>
 
 #include "lvgl.h"
-#include "widgets/insert_wifi.h"
-#include "widgets/ui_theme.h"
-#include "widgets/ui_language.h"
+#include "widgets/top_panel/insert_wifi.h"
+#include "widgets/shared/ui_theme.h"
+#include "widgets/shared/ui_language.h"
 
 #ifdef __cplusplus
 extern "C" {

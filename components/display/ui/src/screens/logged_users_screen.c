@@ -1,8 +1,8 @@
 #include "screens/logged_users_screen.h"
-#include "widgets/ui_fonts.h"
-#include "widgets/ui_components.h"
-#include "widgets/ui_theme.h"
-#include "widgets/ui_language.h"
+#include "widgets/shared/ui_fonts.h"
+#include "widgets/shared/ui_components.h"
+#include "widgets/shared/ui_theme.h"
+#include "widgets/shared/ui_language.h"
 #include "web_server.h"
 #include "esp_attr.h"
 

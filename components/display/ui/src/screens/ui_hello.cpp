@@ -1,6 +1,6 @@
 #include "screens/ui_hello.h"
-#include "widgets/top_panel.h"
-#include "widgets/ui_fonts.h"
+#include "widgets/top_panel/top_panel.h"
+#include "widgets/shared/ui_fonts.h"
 
 void ui_hello_create(void)
 {

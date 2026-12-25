@@ -28,12 +28,20 @@ This ESP-IDF component owns the SIBOS application screens and reusable LVGL widg
 ```text
 ui/
 ├── include/
+│   ├── lvgl_master.h            # Public UI lifecycle / navigation API
+│   ├── lvgl_ui_types.h          # Shared screen and status types
 │   ├── screens/                 # Public screen entry points
-│   └── widgets/                 # Shared widgets and UI configuration APIs
+│   └── widgets/
+│       ├── top_panel/           # Top panel, Wi-Fi form, RTC and temperature controls
+│       ├── shell/                # Status bar, pull tab and navigation sidebar
+│       ├── shared/               # Theme, language, fonts, time and component helpers
+│       ├── charts/               # Shared chart drawing helpers
+│       └── weather/              # Weather artwork / glyph interface
 └── src/
-    ├── screens/                 # Screen implementations
-    └── widgets/                 # Widget implementations
-        └── top_panel/           # RTC and temperature-source panels
+    ├── lvgl_master.c            # UI lifecycle and page composition
+    ├── lvgl_mem_psram_allocator.c
+    ├── screens/                 # Screen implementations (including terminal_screen)
+    └── widgets/                 # Mirrors the public widget feature folders
 ```
 
 ## Screen modules
@@ -49,10 +57,11 @@ ui/
 
 ## Shared widgets and preferences
 
-- `navigation_sidebar`, `pull_tab`, and `status_bar` provide the application shell.
-- `top_panel` and `top_panel_config` expose Wi-Fi, saved-network, RTC, and temperature-source configuration.
-- `ui_language`, `ui_theme`, and `ui_time_format` own user-facing presentation preferences.
-- `ui_components` provides reusable component styling and construction helpers.
+- `widgets/shell/` owns `navigation_sidebar`, `pull_tab`, and `status_bar` — the persistent application shell.
+- `widgets/top_panel/` owns the top-panel composition, Wi-Fi credentials form, RTC editor, and temperature-source settings.
+- `widgets/shared/` owns `ui_components`, `ui_fonts`, `ui_language`, `ui_theme`, and `ui_time_format` APIs used across screens and widgets.
+- `widgets/charts/` and `widgets/weather/` hold chart-specific helpers and weather artwork respectively.
+- `screens/terminal_screen.*` is only the LVGL terminal page; the command/log service is in [`components/terminal`](../../terminal/README.md).
 
 ## Battery and weather glyph test
 
