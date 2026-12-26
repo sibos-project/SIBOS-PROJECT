@@ -3,17 +3,16 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/Status-Documentation%20Hub-blue?style=for-the-badge)
-![Template](https://img.shields.io/badge/README-Template%20Available-brightgreen?style=for-the-badge)
 
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/nurfaiz-nuh/SIBOS-PROJECT)
 
 </div>
 
-This directory contains reusable documentation resources for SIBOS.
+This directory contains cross-cutting technical notes that do not belong to a single firmware component. Project overview and getting-started guidance belong in the repository-root `README.md`; implementation details belong in the README beside the owning module.
 
-## Available resources
+## Technical notes
 
-- [README template](README_TEMPLATE.md) — copy this when documenting a new component, subsystem, tool, or standalone diagnostic.
+- [Open-Meteo weather telemetry](open_meteo_weather_telemetry.md) — API request shape, cached weather data, and telemetry integration.
 
 ## Documentation conventions
 

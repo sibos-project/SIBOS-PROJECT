@@ -54,6 +54,7 @@
 
 #define WEB_SERVER_TASK_STACK_SIZE 4096
 #define WEB_SERVER_TASK_PRIORITY   4
+#define WEB_SERVER_RESTART_DELAY_MS 3000U
 
 static const char *TAG = "web_server";
 
@@ -950,8 +951,9 @@ static esp_err_t device_restart_post_handler(httpd_req_t *request)
     }
 
     ESP_LOGW(TAG, "Authenticated web restart requested; rebooting shortly");
-    /* Give the HTTP server time to deliver its success response to the browser. */
-    vTaskDelay(pdMS_TO_TICKS(650U));
+    /* Keep the board online long enough for the browser to display the
+     * restart notice before the Wi-Fi and web services go offline. */
+    vTaskDelay(pdMS_TO_TICKS(WEB_SERVER_RESTART_DELAY_MS));
     esp_restart();
     return ESP_OK;
 }

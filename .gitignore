@@ -81,6 +81,10 @@ Desktop.ini
 /components/web_server/certs/*
 !/components/web_server/certs/README.md
 
+# Local-only documentation templates. Keep the working copy available
+# for drafting, but do not publish it until the template is finalized.
+/docs/README_TEMPLATE.md
+
 # Custom-made ignores
 .vscode/
 .clangd

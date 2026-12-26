@@ -48,7 +48,6 @@ static lv_obj_t *s_chart_today_marker;
 static lv_obj_t *s_chart_x_axis_ticks[TELEMETRY_WEATHER_DAILY_COUNT];
 static lv_obj_t *s_chart_y_axis_ticks[W_CHART_Y_AXIS_TICK_COUNT];
 static lv_obj_t *s_chart_y_axis_values[W_CHART_Y_AXIS_TICK_COUNT];
-static lv_obj_t *s_chart_x_axis_title;
 static lv_obj_t *s_chart_toggle[W_CHART_SERIES];
 static lv_obj_t *s_chart_toggle_label[W_CHART_SERIES];
 static lv_obj_t *s_chart_day_label[W_CHART_RANGE_COUNT];
@@ -781,17 +780,6 @@ static void w_chart_update_axis_ticks(void)
     static const char *const y_axis_values[W_CHART_Y_AXIS_TICK_COUNT] = {
         "100%", "75%", "50%", "25%", "0%"
     };
-    if (s_chart_x_axis_title != NULL) {
-        const lv_coord_t title_width = 44;
-        lv_obj_set_pos(
-            s_chart_x_axis_title,
-            lv_obj_get_x(s_chart_viewport) +
-                (lv_obj_get_width(s_chart_viewport) - title_width) / 2,
-            axis_y + chart_height + 1);
-        lv_obj_set_style_text_color(
-            s_chart_x_axis_title, ui_theme_get_color(UI_THEME_COLOR_MUTED),
-            LV_PART_MAIN);
-    }
     for (size_t index = 0U; index < W_CHART_Y_AXIS_TICK_COUNT; ++index) {
         if (s_chart_y_axis_ticks[index] == NULL) {
             s_chart_y_axis_ticks[index] = w_chart_axis_tick_create(card);
@@ -1072,16 +1060,7 @@ static void w_chart_create(lv_obj_t *parent)
         }
     }
 
-    /* Fixed axis labels sit outside the horizontally scrolling data viewport. */
-    s_chart_x_axis_title = w_label(
-        card, "DATE", UI_FONT_REGULAR(8), UI_COLOR_MUTED);
-    lv_obj_set_width(s_chart_x_axis_title, 52);
-    lv_obj_set_height(s_chart_x_axis_title, 10);
-    lv_label_set_long_mode(
-        s_chart_x_axis_title, LV_LABEL_LONG_MODE_CLIP);
-    lv_obj_set_style_text_align(
-        s_chart_x_axis_title, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-    ui_language_mark_dynamic_label(s_chart_x_axis_title);
+    /* Keep the axis scale values fixed while the chart viewport scrolls. */
     for (size_t index = 0U; index < W_CHART_Y_AXIS_TICK_COUNT; ++index) {
         s_chart_y_axis_values[index] = w_label(
             card, "", UI_FONT_REGULAR(8), UI_COLOR_MUTED);

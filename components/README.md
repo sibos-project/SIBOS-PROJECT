@@ -3,7 +3,7 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/Status-Module%20Index-blue?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-See%20Module%20Badges-lightgrey?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-Module%20builds%20tracked%20below-lightgrey?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -45,4 +45,4 @@ This directory contains the application-owned ESP-IDF components and the locally
 - [Application tasks](../main/README.md)
 - [Display subsystem](display/README.md)
 - [Tests](../tests/README.md)
-- [Project documentation template](../docs/README_TEMPLATE.md)
+- [Project documentation index](../docs/README.md)

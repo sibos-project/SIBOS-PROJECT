@@ -3,7 +3,7 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/Status-Implemented%20%2F%20integration%20pending-blue?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-4%20profiles%20passed-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-6%20profiles%20passed-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -50,4 +50,4 @@ The main battery pack is customer-identified as **24 V LiFePO4, 80 Ah (80,000 mA
 
 Do not enable a generic voltage-to-percentage mapping. Single-cell Li-ion voltage depends on load, temperature, and rest time, and the LR1865LD manufacturer listing does not provide a full OCV/SOC characterization table. Verify INA226 current polarity (discharge must be positive to the estimator) and seed the estimator with a known SOC after the sensor is calibrated. A reversed shunt path must be compensated before enabling coulomb counting.
 
-The estimator/profile component is implemented and builds in all four `actual_test`, `actual_last`, `virtual_test`, and `virtual_last` profiles. It has not yet been validated as a live hardware SOC output: it requires a trusted seed, valid calibrated current samples, and a pack-specific OCV/SOC curve before a percentage can be claimed.
+The estimator/profile component is implemented and builds in all six `actual_first`, `actual_last`, `actual_test`, `virtual_first`, `virtual_last`, and `virtual_test` firmware profiles. It has not yet been validated as a live hardware SOC output: it requires a trusted seed, valid calibrated current samples, and a pack-specific OCV/SOC curve before a percentage can be claimed.

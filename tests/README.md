@@ -3,7 +3,7 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/Status-Optional%20test%20suites-blue?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-profiles%20built%3B%20graphics%20tests%20not%20run-lightgrey?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-6%20profiles%20built%3B%20test%20launchers%20not%20run-lightgrey?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -12,7 +12,7 @@
 
 </div>
 
-The default `actual_test` and `virtual_test` firmware profiles build successfully. The graphics-test source modules are included in both builds, but `GRAPHICS_TESTS_AUTO_START` is disabled, so the graphics launcher was not run during the board smoke test. The standalone per-device terminal test suite remains disabled (`TERMINAL_TESTS_ENABLE=0`); its hardware test checklist is still pending.
+All six firmware profiles build successfully. This is build validation only: `GRAPHICS_TESTS_AUTO_START` is disabled, so the graphics launcher has not been run as part of this pass. The standalone per-device terminal test suite also remains disabled (`TERMINAL_TESTS_ENABLE=0`); its hardware test checklist is still pending.
 
 The optional graphics test suite is registered as a standalone ESP-IDF component. The USB Serial/JTAG and web terminal runtime, log capture, and optional per-device diagnostics belong to [`components/terminal`](../components/terminal/README.md); its device-test modules are selected independently in Kconfig.
 

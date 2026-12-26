@@ -931,8 +931,16 @@ static void firmware_screen_poll_ota_progress(void)
     default:
         firmware_screen_set_touch_locked(false);
         firmware_screen_set_flash_progress(0U);
-        firmware_screen_set_flash_busy(false);
-        firmware_screen_refresh_page_status();
+        /*
+         * The upload state can remain IDLE while the local VERIFY action is
+         * waiting for a browser handshake. Do not let this independent OTA
+         * poll overwrite the search message or hide its spinner; the handshake
+         * poll owns both until it claims a request or the scan ends.
+         */
+        if (!s_handshake_scan_active) {
+            firmware_screen_set_flash_busy(false);
+            firmware_screen_refresh_page_status();
+        }
         break;
     }
 

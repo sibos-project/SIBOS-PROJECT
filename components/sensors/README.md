@@ -3,7 +3,7 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-4%20profiles%20passed-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-6%20profiles%20passed-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -24,9 +24,10 @@ to keep current application code and presets compatible.
 
 ## Current driver verification
 
-The four application profiles (`actual_test`, `actual_last`, `virtual_test`, and
-`virtual_last`) build successfully. The following distinction matters: the two
-PZEM sources are conditionally excluded from these builds because both devices
+All six application profiles (`actual_first`, `actual_last`, `actual_test`,
+`virtual_first`, `virtual_last`, and `virtual_test`) build successfully. The
+following distinction matters: the two PZEM sources are conditionally excluded
+from these builds because both devices
 are disabled in the current physical presets. A passing profile build therefore
 does not verify either PZEM driver.
 

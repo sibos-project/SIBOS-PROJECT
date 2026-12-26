@@ -3,7 +3,7 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/Status-Runtime%20tested-success?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-actual_test%20%2B%20virtual_test%20%2B%20board%20smoke%20passed-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-6%20profiles%20%2B%20board%20smoke%20passed-success?style=for-the-badge)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/nurfaiz-nuh/SIBOS-PROJECT)

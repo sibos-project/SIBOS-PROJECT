@@ -3,7 +3,7 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-4%20paired%20profiles%20passed-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-6%20profiles%20passed-success?style=for-the-badge)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 ![Presets](https://img.shields.io/badge/Presets-6-blue?style=for-the-badge)
 
@@ -41,7 +41,7 @@ All six presets target ESP32-S3 and use the shared 16 MiB OTA/LittleFS partition
 2. Select the intended preset explicitly.
 3. Review component-specific Kconfig options, especially Wi-Fi, display, and external devices.
 4. Keep the build directory associated with the matching preset.
-5. Record the actual build result before changing a Build badge. The current `actual_test`, `actual_last`, `virtual_test`, and `virtual_last` profiles all build successfully. The older `actual_first` and `virtual_first` baselines were not part of this verification pass.
+5. Record the actual build result before changing a Build badge. All six profiles (`actual_first`, `actual_last`, `actual_test`, `virtual_first`, `virtual_last`, and `virtual_test`) built successfully in the current verification pass. This confirms compilation for both the initial and optimized/test configurations; it does not replace physical runtime validation.
 
 ## Related documentation
 

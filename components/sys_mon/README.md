@@ -3,7 +3,7 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-4%20profiles%20%2B%20board%20smoke-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-6%20profiles%20%2B%20board%20smoke-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -26,7 +26,7 @@ Memory counters are heap allocator capacity, not total physical SRAM/PSRAM. Larg
 
 sys_mon_collect() never mounts, formats, or writes to SD, LittleFS, or NVS. Each subsystem has its own validity flag. It is designed to be called from the existing Core-0 device-monitor cycle and embedded in the shared device_data_snapshot_t for web and LVGL consumers.
 
-Build validation passed for all four application profiles. The physical `mem`
+Build validation passed for all six application profiles. The physical `mem`
 terminal smoke test successfully reported SRAM, PSRAM, task-stack, NVS, LittleFS
 and uptime information. The SD-card status path reported `not mounted`; live
 SD-capacity reporting remains pending the separate SPI3/GPIO48 mount issue.

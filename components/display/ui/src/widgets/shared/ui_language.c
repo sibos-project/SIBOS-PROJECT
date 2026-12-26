@@ -590,6 +590,8 @@ static const char *ui_language_to_english(const char *text)
     if (strcmp(text, "TANGGAL & TIME") == 0) return "DATE & TIME";
     if (strcmp(text, "TREN CUACA 7 DAY") == 0)
         return "7-DAY WEATHER TRENDS";
+    if (strcmp(text, "TREN CUACA 30 DAY") == 0)
+        return "30-DAY WEATHER";
     if (strcmp(text, "PRAKIRAAN 15 DAY") == 0)
         return "15-DAY OUTLOOK";
 

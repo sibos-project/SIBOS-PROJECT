@@ -3,7 +3,7 @@
 <div align="center">
 
 ![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
-![Build](https://img.shields.io/badge/Build-actual_test%20%2B%20virtual_test%20passed-success?style=for-the-badge)
+![Build](https://img.shields.io/badge/Build-6%20firmware%20profiles%20passed-success?style=for-the-badge)
 ![ESP--IDF](https://img.shields.io/badge/ESP--IDF-v6.1-blue?style=for-the-badge&logo=espressif)
 ![Target](https://img.shields.io/badge/Target-ESP32--S3-orange?style=for-the-badge&logo=espressif)
 
@@ -47,6 +47,10 @@ http://<device-ip>/
 ```
 
 The recovery AP is stopped after the station obtains an IP, so the AP address is only available while recovery mode is active. The website is embedded from `website/`. Browser API requests use relative URLs and therefore target the same host and port as the dashboard.
+
+### Browser-initiated restart
+
+`POST /api/device/restart` is available to an authenticated administrator through a same-origin request. The handler rejects the request while an OTA write, validation, or restart is active. After returning its success response, the server keeps the device online for **3 seconds** before calling `esp_restart()`, allowing the browser to display the restart notice. The dashboard then waits for the root page to respond again and reloads automatically after Wi-Fi and the HTTP server return. Its reconnect polling is bounded to two minutes; failure to reconnect leaves an explicit message so the user can reload manually.
 
 ## Important security limitation
 
@@ -109,6 +113,7 @@ After reboot, a request carrying a valid remembered cookie can recreate that rol
 - `POST /api/clients/nudge` — notifies an active visitor; Owner/Co-owner/Admin-only.
 - `GET /api/visitor/nudge-status` — unauthenticated login-page notification polling.
 - `POST /api/output` — requires an authenticated session and same-origin request.
+- `POST /api/device/restart` — administrator-only and same-origin; rejects active OTA operations, acknowledges the request, then reboots after a three-second response window.
 
 HTTP login failures are rate-limited per source IP. Five consecutive failures within a ten-minute window trigger a 30-second cooldown for that source; repeated lockouts increase progressively up to four minutes. Login attempts from a different source are not blocked by another visitor's failures. Requests from one source are also paced to at most one password-verification attempt per second. The local touchscreen NVS PIN check has its own five-failure/30-second cooldown and cannot block HTTP logins. Static HTML/CSS/JS files are public so the login page can load before authentication; device data and control endpoints are protected.
 

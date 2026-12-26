@@ -1,5 +1,53 @@
   let sidebarRestartPending = false;
 
+  const SIDEBAR_RESTART_DELAY_MS = 3000;
+  const SIDEBAR_RESTART_POLL_INTERVAL_MS = 750;
+  const SIDEBAR_RESTART_RECONNECT_TIMEOUT_MS = 120000;
+
+  function waitForSidebarRestartReconnect(status, confirm, close) {
+    const sleep = (milliseconds) =>
+      new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+
+    return (async () => {
+      /* The device-side HTTP handler schedules esp_restart() three seconds
+       * after sending its acknowledgement. Start probing after that window,
+       * then wait through Wi-Fi and HTTP-server startup before reloading. */
+      await sleep(SIDEBAR_RESTART_DELAY_MS);
+      status.textContent = translateValue("Waiting for the device to come back online…");
+
+      const deadline = Date.now() + SIDEBAR_RESTART_RECONNECT_TIMEOUT_MS;
+      while (Date.now() < deadline) {
+        const controller = new AbortController();
+        const requestTimeout = window.setTimeout(() => controller.abort(), 1500);
+        try {
+          const response = await fetch("/?restart_probe=" + Date.now(), {
+            method: "GET",
+            cache: "no-store",
+            credentials: "same-origin",
+            signal: controller.signal
+          });
+          if (response.ok) {
+            /* A root-page response proves the embedded web server is live. */
+            window.location.reload();
+            return;
+          }
+        } catch (_) {
+          /* Expected while the ESP32 is rebooting or reconnecting to Wi-Fi. */
+        } finally {
+          window.clearTimeout(requestTimeout);
+        }
+        await sleep(SIDEBAR_RESTART_POLL_INTERVAL_MS);
+      }
+
+      sidebarRestartPending = false;
+      status.textContent = translateValue(
+        "The device has not reconnected yet. Reload this page when it is online.");
+      status.className = "restart-dialog-status error";
+      close.disabled = false;
+      confirm.disabled = true;
+    })();
+  }
+
   /* Keep fixed mobile UI aligned with the browser's actually visible viewport.
    * Mobile Chrome can animate its URL/tab toolbar independently of the layout
    * viewport; VisualViewport events let the sidebar and its dimming backdrop
@@ -113,8 +161,10 @@
             : "Restart request could not be completed.";
         throw new Error(reason);
       }
-      status.textContent = translateValue("Restarting now. Keep the device powered on.");
+      status.textContent = translateValue(
+        "Restarting in 3 seconds. Keep the device powered on.");
       status.className = "restart-dialog-status pending";
+      void waitForSidebarRestartReconnect(status, confirm, close);
     } catch (error) {
       sidebarRestartPending = false;
       status.textContent = translateValue(error.message || "Restart request could not be completed.");
